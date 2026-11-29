@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
 using ConsultasPlan.Models;
 using ConsultasPlan.Helpers;
+using ConsultasPlan.Options;
+using Microsoft.Extensions.Options;
 
 namespace ConsultasPlan.Controllers;
 
@@ -10,13 +12,13 @@ namespace ConsultasPlan.Controllers;
 [Route("[controller]")]
 public class ConsultasController : ControllerBase
 {
-    private const int HorasMinimasCancelacion = 24;
-
     private readonly AppDbContext _context;
+    private readonly ReglasConsultasOptions _reglas;
 
-    public ConsultasController(AppDbContext context)
+    public ConsultasController(AppDbContext context, IOptions<ReglasConsultasOptions> reglas)
     {
         _context = context;
+        _reglas = reglas.Value;
     }
 
     [HttpGet]
@@ -74,8 +76,8 @@ public class ConsultasController : ControllerBase
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
 
-        if (consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(HorasMinimasCancelacion))
-            return BadRequest(new { mensaje = $"No se puede cancelar con menos de {HorasMinimasCancelacion} horas de anticipación." });
+        if (consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(_reglas.HorasMinimasCancelacion))
+            return BadRequest(new { mensaje = $"No se puede cancelar con menos de {_reglas.HorasMinimasCancelacion} horas de anticipación." });
 
         consulta.Estado = EstadoConsulta.Cancelado;
         await _context.SaveChangesAsync();

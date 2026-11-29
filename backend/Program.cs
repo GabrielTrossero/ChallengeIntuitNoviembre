@@ -1,10 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
+using ConsultasPlan.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=consultas.db"));
+
+builder.Services.AddOptions<ReglasConsultasOptions>()
+    .Bind(builder.Configuration.GetSection(ReglasConsultasOptions.Seccion))
+    .Validate(o => o.HorasMinimasCancelacion > 0,
+        $"{ReglasConsultasOptions.Seccion}:HorasMinimasCancelacion debe estar configurado y ser mayor a 0.")
+    .ValidateOnStart();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
