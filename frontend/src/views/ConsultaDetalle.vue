@@ -12,21 +12,14 @@
       <div class="detail-row"><span class="label">Estado</span><span>{{ consulta.estado }}</span></div>
       <div class="detail-row"><span class="label">Motivo</span><span>{{ consulta.motivo }}</span></div>
 
-      <div style="margin-top: 24px">
-        <div class="form-group">
-          <label>Cambiar estado</label>
-          <select v-model="nuevoEstado">
-            <option v-for="e in estados" :key="e" :value="e">{{ e }}</option>
-          </select>
-        </div>
-        <button @click="cambiarEstado" style="margin-bottom: 16px">Actualizar estado</button>
+      <div v-if="puede('Confirmado') || puede('Atendido') || puede('Inasistencia') || puede('Cancelado')"
+           style="display: flex; gap: 10px; margin-top: 24px">
+        <button v-if="puede('Confirmado')" @click="confirmar">Confirmar</button>
+        <button v-if="puede('Atendido')" @click="registrarAtencion">Registrar atención</button>
+        <button v-if="puede('Inasistencia')" @click="marcarInasistencia">Marcar inasistencia</button>
+        <button v-if="puede('Cancelado')" class="btn-danger" @click="cancelar">Cancelar consulta</button>
       </div>
-
-      <div style="display: flex; gap: 10px">
-        <button @click="registrarAtencion">Registrar atención</button>
-        <button class="btn-danger" @click="cancelar">Cancelar consulta</button>
-        <button @click="marcarInasistencia">Marcar inasistencia</button>
-      </div>
+      <p v-else class="estado-final">La consulta está en un estado final y no admite cambios.</p>
     </div>
     <p v-else>Cargando...</p>
   </div>
@@ -39,16 +32,13 @@ export default {
   name: 'ConsultaDetalle',
   data() {
     return {
-      consulta: null,
-      nuevoEstado: 'Pendiente',
-      estados: ['Pendiente', 'Confirmado', 'Cancelado', 'Atendido', 'Inasistencia']
+      consulta: null
     }
   },
   async mounted() {
     try {
       const res = await consultasApi.getById(this.$route.params.id)
       this.consulta = res.data
-      this.nuevoEstado = this.consulta.estado
     } catch {
       alert('Error al procesar la solicitud')
     }
@@ -57,9 +47,12 @@ export default {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
-    async cambiarEstado() {
+    puede(estado) {
+      return this.consulta?.transicionesPermitidas?.includes(estado) ?? false
+    },
+    async confirmar() {
       try {
-        const res = await consultasApi.actualizarEstado(this.consulta.id, { estado: this.nuevoEstado })
+        const res = await consultasApi.confirmar(this.consulta.id)
         this.consulta = res.data
       } catch {
         alert('Error al procesar la solicitud')
@@ -69,7 +62,6 @@ export default {
       try {
         const res = await consultasApi.registrarAtencion(this.consulta.id)
         this.consulta = res.data
-        this.nuevoEstado = this.consulta.estado
       } catch {
         alert('Error al procesar la solicitud')
       }
@@ -90,6 +82,11 @@ export default {
   padding: 10px 0;
   border-bottom: 1px solid #f0f0f0;
   font-size: 14px;
+}
+.estado-final {
+  margin-top: 24px;
+  font-size: 14px;
+  color: #666;
 }
 .label {
   width: 130px;
