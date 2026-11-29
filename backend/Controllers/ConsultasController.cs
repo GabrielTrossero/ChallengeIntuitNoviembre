@@ -70,11 +70,31 @@ public class ConsultasController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = consulta.Id }, consulta);
     }
 
+    [HttpPost("{id}/confirmar")]
+    public async Task<IActionResult> ConfirmarConsulta(int id)
+    {
+        var consulta = await _context.Consultas.FindAsync(id);
+        if (consulta == null) return NotFound();
+
+        if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Confirmado))
+            return TransicionInvalida(consulta, EstadoConsulta.Confirmado);
+
+        if (consulta.FechaHora <= DateTime.Now)
+            return BadRequest(new { mensaje = "No se puede confirmar una consulta cuya fecha ya pasó." });
+
+        consulta.Estado = EstadoConsulta.Confirmado;
+        await _context.SaveChangesAsync();
+        return Ok(consulta);
+    }
+
     [HttpGet("cancelar/{id}")]
     public async Task<IActionResult> CancelarConsulta(int id)
     {
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
+
+        if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Cancelado))
+            return TransicionInvalida(consulta, EstadoConsulta.Cancelado);
 
         if (consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(_reglas.HorasMinimasCancelacion))
             return BadRequest(new { mensaje = $"No se puede cancelar con menos de {_reglas.HorasMinimasCancelacion} horas de anticipación." });
@@ -90,6 +110,9 @@ public class ConsultasController : ControllerBase
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
 
+        if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Inasistencia))
+            return TransicionInvalida(consulta, EstadoConsulta.Inasistencia);
+
         if (consulta.FechaHora > DateTime.Now)
             return BadRequest(new { mensaje = "No se puede registrar una inasistencia sobre una consulta futura." });
 
@@ -104,6 +127,12 @@ public class ConsultasController : ControllerBase
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
 
+        if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Atendido))
+            return TransicionInvalida(consulta, EstadoConsulta.Atendido);
+
+        if (consulta.FechaHora > DateTime.Now)
+            return BadRequest(new { mensaje = "No se puede registrar la atención de una consulta futura." });
+
         if (!consulta.FechaHora.IsInCurrentYear())
             return BadRequest(new { mensaje = "Solo se pueden registrar atenciones de consultas del año en curso." });
 
@@ -112,19 +141,6 @@ public class ConsultasController : ControllerBase
         return Ok(consulta);
     }
 
-    [HttpPut("{id}/estado")]
-    public async Task<IActionResult> ActualizarEstado(int id, [FromBody] ActualizarEstadoRequest request)
-    {
-        var consulta = await _context.Consultas.FindAsync(id);
-        if (consulta == null) return NotFound();
-
-        consulta.Estado = request.Estado;
-        await _context.SaveChangesAsync();
-        return Ok(consulta);
-    }
-}
-
-public class ActualizarEstadoRequest
-{
-    public EstadoConsulta Estado { get; set; }
+    private BadRequestObjectResult TransicionInvalida(Consulta consulta, EstadoConsulta destino) =>
+        BadRequest(new { mensaje = $"No se puede pasar una consulta en estado {consulta.Estado} a {destino}." });
 }
