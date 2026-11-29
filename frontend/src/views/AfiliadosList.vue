@@ -40,7 +40,9 @@
 
 <script>
 import { afiliadosApi } from '../services/api'
+import { notificar } from '../services/notificaciones'
 
+// Los errores de la API los notifica el interceptor de Axios.
 export default {
   name: 'AfiliadosList',
   data() {
@@ -49,21 +51,14 @@ export default {
     }
   },
   async mounted() {
-    try {
-      const res = await afiliadosApi.getAll()
-      this.afiliados = res.data
-    } catch {
-      alert('Error al procesar la solicitud')
-    }
+    const res = await afiliadosApi.getAll()
+    this.afiliados = res.data
   },
   methods: {
     async eliminar(id) {
-      try {
-        await afiliadosApi.delete(id)
-        this.afiliados = this.afiliados.filter(a => a.id !== id)
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
+      await afiliadosApi.delete(id)
+      this.afiliados = this.afiliados.filter(a => a.id !== id)
+      notificar.exito('Afiliado eliminado.')
     }
   }
 }

@@ -14,33 +14,37 @@
 
       <div v-if="puede('Confirmado') || puede('Atendido') || puede('Inasistencia') || puede('Cancelado')"
            style="display: flex; gap: 10px; margin-top: 24px">
-        <button v-if="puede('Confirmado')" @click="confirmar">Confirmar</button>
-        <button v-if="puede('Atendido')" @click="registrarAtencion">Registrar atención</button>
-        <button v-if="puede('Inasistencia')" @click="marcarInasistencia">Marcar inasistencia</button>
-        <button v-if="puede('Cancelado')" class="btn-danger" @click="cancelar">Cancelar consulta</button>
+        <button v-if="puede('Confirmado')" @click="ejecutar(consultasApi.confirmar, 'Consulta confirmada.')">Confirmar</button>
+        <button v-if="puede('Atendido')" @click="ejecutar(consultasApi.registrarAtencion, 'Atención registrada.')">Registrar atención</button>
+        <button v-if="puede('Inasistencia')" @click="ejecutar(consultasApi.marcarInasistencia, 'Inasistencia registrada.')">Marcar inasistencia</button>
+        <button v-if="puede('Cancelado')" class="btn-danger" @click="ejecutar(consultasApi.cancelar, 'Consulta cancelada.')">Cancelar consulta</button>
       </div>
       <p v-else class="estado-final">La consulta está en un estado final y no admite cambios.</p>
     </div>
-    <p v-else>Cargando...</p>
+    <p v-else-if="cargando">Cargando...</p>
+    <p v-else style="margin-top: 20px">No se pudo cargar la consulta.</p>
   </div>
 </template>
 
 <script>
 import { consultasApi } from '../services/api'
+import { notificar } from '../services/notificaciones'
 
 export default {
   name: 'ConsultaDetalle',
   data() {
     return {
-      consulta: null
+      consultasApi,
+      consulta: null,
+      cargando: true
     }
   },
   async mounted() {
     try {
       const res = await consultasApi.getById(this.$route.params.id)
       this.consulta = res.data
-    } catch {
-      alert('Error al procesar la solicitud')
+    } finally {
+      this.cargando = false
     }
   },
   methods: {
@@ -50,37 +54,11 @@ export default {
     puede(estado) {
       return this.consulta?.transicionesPermitidas?.includes(estado) ?? false
     },
-    async confirmar() {
-      try {
-        const res = await consultasApi.confirmar(this.consulta.id)
-        this.consulta = res.data
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
-    },
-    async registrarAtencion() {
-      try {
-        const res = await consultasApi.registrarAtencion(this.consulta.id)
-        this.consulta = res.data
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
-    },
-    async cancelar() {
-      try {
-        const res = await consultasApi.cancelar(this.consulta.id)
-        this.consulta = res.data
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
-    },
-    async marcarInasistencia() {
-      try {
-        const res = await consultasApi.marcarInasistencia(this.consulta.id)
-        this.consulta = res.data
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
+    // Los errores los notifica el interceptor de Axios.
+    async ejecutar(accion, mensajeExito) {
+      const res = await accion(this.consulta.id)
+      this.consulta = res.data
+      notificar.exito(mensajeExito)
     }
   }
 }
