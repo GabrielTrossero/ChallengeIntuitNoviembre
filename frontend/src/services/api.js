@@ -1,29 +1,27 @@
-import axios from 'axios'
-
-const BASE_URL = 'http://localhost:5000'
+import { http } from './http'
 
 export const consultasApi = {
-  getAll:             ()          => axios.get(`${BASE_URL}/consultas`),
-  getById:            (id)        => axios.get(`${BASE_URL}/consultas/${id}`),
-  create:             (data)      => axios.post(`${BASE_URL}/consultas`, data),
-  confirmar:          (id)        => axios.post(`${BASE_URL}/consultas/${id}/confirmar`),
-  cancelar:           (id)        => axios.get(`${BASE_URL}/consultas/cancelar/${id}`),
-  marcarInasistencia: (id)        => axios.post(`${BASE_URL}/consultas/${id}/inasistencia`),
-  registrarAtencion:  (id)        => axios.post(`${BASE_URL}/consultas/${id}/atencion`)
+  getAll:             ()          => http.get('/consultas'),
+  getById:            (id)        => http.get(`/consultas/${id}`),
+  create:             (data)      => http.post('/consultas', data),
+  confirmar:          (id)        => http.post(`/consultas/${id}/confirmar`),
+  cancelar:           (id)        => http.get(`/consultas/cancelar/${id}`),
+  marcarInasistencia: (id)        => http.post(`/consultas/${id}/inasistencia`),
+  registrarAtencion:  (id)        => http.post(`/consultas/${id}/atencion`)
 }
 
 export const afiliadosApi = {
-  getAll:  ()          => axios.get(`${BASE_URL}/afiliados`),
-  getById: (id)        => axios.get(`${BASE_URL}/afiliados/${id}`),
-  create:  (data)      => axios.post(`${BASE_URL}/afiliados`, data),
-  update:  (id, data)  => axios.put(`${BASE_URL}/afiliados/${id}`, data),
-  delete:  (id)        => axios.delete(`${BASE_URL}/afiliados/${id}`)
+  getAll:  ()          => http.get('/afiliados'),
+  getById: (id)        => http.get(`/afiliados/${id}`),
+  create:  (data)      => http.post('/afiliados', data),
+  update:  (id, data)  => http.put(`/afiliados/${id}`, data),
+  delete:  (id)        => http.delete(`/afiliados/${id}`)
 }
 
 export const profesionalesApi = {
-  getAll: () => axios.get(`${BASE_URL}/profesionales`)
+  getAll: () => http.get('/profesionales')
 }
 
 export const sedesApi = {
-  getAll: () => axios.get(`${BASE_URL}/sedes`)
+  getAll: () => http.get('/sedes')
 }

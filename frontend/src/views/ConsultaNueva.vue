@@ -42,7 +42,9 @@
 
 <script>
 import { consultasApi, afiliadosApi, profesionalesApi } from '../services/api'
+import { notificar } from '../services/notificaciones'
 
+// Los errores de la API los notifica el interceptor de Axios.
 export default {
   name: 'ConsultaNueva',
   data() {
@@ -59,28 +61,21 @@ export default {
     }
   },
   async mounted() {
-    try {
-      const [aRes, pRes] = await Promise.all([afiliadosApi.getAll(), profesionalesApi.getAll()])
-      this.afiliados = aRes.data
-      this.profesionales = pRes.data
-    } catch {
-      alert('Error al procesar la solicitud')
-    }
+    const [aRes, pRes] = await Promise.all([afiliadosApi.getAll(), profesionalesApi.getAll()])
+    this.afiliados = aRes.data
+    this.profesionales = pRes.data
   },
   methods: {
     async guardar() {
-      try {
-        await consultasApi.create({
-          afiliadoId: Number(this.form.afiliadoId),
-          profesionalId: Number(this.form.profesionalId),
-          modalidad: this.form.modalidad,
-          fechaHora: this.form.fechaHora,
-          motivo: this.form.motivo
-        })
-        this.$router.push('/consultas')
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
+      const res = await consultasApi.create({
+        afiliadoId: Number(this.form.afiliadoId),
+        profesionalId: Number(this.form.profesionalId),
+        modalidad: this.form.modalidad,
+        fechaHora: this.form.fechaHora,
+        motivo: this.form.motivo
+      })
+      notificar.exito(`Consulta #${res.data.id} creada.`)
+      this.$router.push('/consultas')
     }
   }
 }

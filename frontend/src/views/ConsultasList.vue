@@ -41,7 +41,9 @@
 
 <script>
 import { consultasApi } from '../services/api'
+import { notificar } from '../services/notificaciones'
 
+// Los errores de la API los notifica el interceptor de Axios.
 export default {
   name: 'ConsultasList',
   data() {
@@ -50,24 +52,17 @@ export default {
     }
   },
   async mounted() {
-    try {
-      const res = await consultasApi.getAll()
-      this.consultas = res.data
-    } catch {
-      alert('Error al procesar la solicitud')
-    }
+    const res = await consultasApi.getAll()
+    this.consultas = res.data
   },
   methods: {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
     async cancelar(id) {
-      try {
-        const res = await consultasApi.cancelar(id)
-        this.consultas = this.consultas.map(c => (c.id === id ? res.data : c))
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
+      const res = await consultasApi.cancelar(id)
+      this.consultas = this.consultas.map(c => (c.id === id ? res.data : c))
+      notificar.exito(`Consulta #${id} cancelada.`)
     }
   }
 }

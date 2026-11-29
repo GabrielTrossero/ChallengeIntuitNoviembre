@@ -11,12 +11,16 @@
     <main class="main-content">
       <router-view />
     </main>
+    <Notificaciones />
   </div>
 </template>
 
 <script>
+import Notificaciones from './components/Notificaciones.vue'
+
 export default {
-  name: 'App'
+  name: 'App',
+  components: { Notificaciones }
 }
 </script>
 
