@@ -10,6 +10,8 @@ namespace ConsultasPlan.Controllers;
 [Route("[controller]")]
 public class ConsultasController : ControllerBase
 {
+    private const int HorasMinimasCancelacion = 24;
+
     private readonly AppDbContext _context;
 
     public ConsultasController(AppDbContext context)
@@ -72,8 +74,8 @@ public class ConsultasController : ControllerBase
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
 
-        if (consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(23))
-            return BadRequest(new { mensaje = "No se puede cancelar con menos de 24 horas de anticipación." });
+        if (consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(HorasMinimasCancelacion))
+            return BadRequest(new { mensaje = $"No se puede cancelar con menos de {HorasMinimasCancelacion} horas de anticipación." });
 
         consulta.Estado = EstadoConsulta.Cancelado;
         await _context.SaveChangesAsync();
