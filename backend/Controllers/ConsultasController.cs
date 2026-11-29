@@ -34,10 +34,7 @@ public class ConsultasController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var consulta = await _context.Consultas
-            .Include(c => c.Afiliado)
-            .Include(c => c.Profesional)
-            .FirstOrDefaultAsync(c => c.Id == id);
+        var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return NotFound();
         return Ok(consulta);
     }
@@ -52,8 +49,8 @@ public class ConsultasController : ControllerBase
         if (afiliado.Bloqueado)
             return BadRequest(new { mensaje = "El afiliado se encuentra bloqueado para agendar consultas." });
 
-        var profesionalExiste = await _context.Profesionales.AnyAsync(p => p.Id == consulta.ProfesionalId);
-        if (!profesionalExiste)
+        var profesional = await _context.Profesionales.FindAsync(consulta.ProfesionalId);
+        if (profesional == null)
             return NotFound(new { mensaje = "Profesional no encontrado." });
 
         var consultaConflicto = await _context.Consultas.AnyAsync(c =>
@@ -73,7 +70,7 @@ public class ConsultasController : ControllerBase
     [HttpPost("{id}/confirmar")]
     public async Task<IActionResult> ConfirmarConsulta(int id)
     {
-        var consulta = await _context.Consultas.FindAsync(id);
+        var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return NotFound();
 
         if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Confirmado))
@@ -90,7 +87,7 @@ public class ConsultasController : ControllerBase
     [HttpGet("cancelar/{id}")]
     public async Task<IActionResult> CancelarConsulta(int id)
     {
-        var consulta = await _context.Consultas.FindAsync(id);
+        var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return NotFound();
 
         if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Cancelado))
@@ -107,7 +104,7 @@ public class ConsultasController : ControllerBase
     [HttpPost("{id}/inasistencia")]
     public async Task<IActionResult> MarcarInasistencia(int id)
     {
-        var consulta = await _context.Consultas.FindAsync(id);
+        var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return NotFound();
 
         if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Inasistencia))
@@ -124,7 +121,7 @@ public class ConsultasController : ControllerBase
     [HttpPost("{id}/atencion")]
     public async Task<IActionResult> RegistrarAtencion(int id)
     {
-        var consulta = await _context.Consultas.FindAsync(id);
+        var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return NotFound();
 
         if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, EstadoConsulta.Atendido))
@@ -140,6 +137,16 @@ public class ConsultasController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(consulta);
     }
+
+    /// <summary>
+    /// Obtiene la consulta con su afiliado y profesional, para que las respuestas
+    /// de todas las acciones tengan los mismos datos que el detalle.
+    /// </summary>
+    private Task<Consulta?> BuscarConsultaCompletaAsync(int id) =>
+        _context.Consultas
+            .Include(c => c.Afiliado)
+            .Include(c => c.Profesional)
+            .FirstOrDefaultAsync(c => c.Id == id);
 
     private BadRequestObjectResult TransicionInvalida(Consulta consulta, EstadoConsulta destino) =>
         BadRequest(new { mensaje = $"No se puede pasar una consulta en estado {consulta.Estado} a {destino}." });

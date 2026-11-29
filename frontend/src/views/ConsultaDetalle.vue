@@ -67,10 +67,20 @@ export default {
       }
     },
     async cancelar() {
-      await consultasApi.cancelar(this.consulta.id)
+      try {
+        const res = await consultasApi.cancelar(this.consulta.id)
+        this.consulta = res.data
+      } catch {
+        alert('Error al procesar la solicitud')
+      }
     },
     async marcarInasistencia() {
-      await consultasApi.marcarInasistencia(this.consulta.id)
+      try {
+        const res = await consultasApi.marcarInasistencia(this.consulta.id)
+        this.consulta = res.data
+      } catch {
+        alert('Error al procesar la solicitud')
+      }
     }
   }
 }

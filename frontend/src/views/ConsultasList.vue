@@ -62,7 +62,12 @@ export default {
       return new Date(fecha).toLocaleString('es-AR')
     },
     async cancelar(id) {
-      await consultasApi.cancelar(id)
+      try {
+        const res = await consultasApi.cancelar(id)
+        this.consultas = this.consultas.map(c => (c.id === id ? res.data : c))
+      } catch {
+        alert('Error al procesar la solicitud')
+      }
     }
   }
 }
