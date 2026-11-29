@@ -1,5 +1,5 @@
 <template>
-  <div class="notificaciones" aria-live="polite">
+  <div class="notificaciones" :style="{ top: `${top}px` }" aria-live="polite">
     <TransitionGroup name="toast">
       <div
         v-for="n in notificaciones"
@@ -15,15 +15,48 @@
 </template>
 
 <script setup>
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useNotificaciones } from '../services/notificaciones'
 
 const { notificaciones, cerrar } = useNotificaciones()
+
+// Separación entre los toasts y el borde superior visible (o la barra de navegación).
+const MARGEN = 16
+
+// La barra de navegación no es fija: al hacer scroll sale de la pantalla.
+// Los toasts se ubican debajo de la barra mientras se ve, y pegados al borde
+// superior cuando ya no se ve, para no quedar flotando sobre el contenido.
+const top = ref(MARGEN)
+let frame = null
+
+function calcularPosicion() {
+  frame = null
+  const barra = document.querySelector('.navbar')
+  const bordeInferiorBarra = barra ? barra.getBoundingClientRect().bottom : 0
+  top.value = Math.max(bordeInferiorBarra, 0) + MARGEN
+}
+
+// Limita el recálculo a una vez por cuadro de animación durante el scroll.
+function programarCalculo() {
+  if (frame === null) frame = requestAnimationFrame(calcularPosicion)
+}
+
+onMounted(() => {
+  calcularPosicion()
+  window.addEventListener('scroll', programarCalculo, { passive: true })
+  window.addEventListener('resize', programarCalculo)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', programarCalculo)
+  window.removeEventListener('resize', programarCalculo)
+  if (frame !== null) cancelAnimationFrame(frame)
+})
 </script>
 
 <style scoped>
 .notificaciones {
   position: fixed;
-  top: 72px;
   right: 24px;
   z-index: 1000;
   display: flex;
