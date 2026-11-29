@@ -42,6 +42,10 @@ public class ConsultasController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CrearConsulta([FromBody] Consulta consulta)
     {
+        var errores = ValidarAltaConsulta(consulta);
+        if (errores.Count > 0)
+            return BadRequest(new { mensaje = string.Join(" ", errores.Values), errores });
+
         var afiliado = await _context.Afiliados.FindAsync(consulta.AfiliadoId);
         if (afiliado == null)
             return NotFound(new { mensaje = "Afiliado no encontrado." });
@@ -60,6 +64,7 @@ public class ConsultasController : ControllerBase
         if (consultaConflicto)
             return BadRequest(new { mensaje = "El profesional ya tiene una consulta en ese horario." });
 
+        consulta.Motivo = consulta.Motivo?.Trim() ?? string.Empty;
         consulta.FechaCreacion = DateTime.UtcNow;
         consulta.Estado = EstadoConsulta.Pendiente;
         _context.Consultas.Add(consulta);
@@ -136,6 +141,32 @@ public class ConsultasController : ControllerBase
         consulta.Estado = EstadoConsulta.Atendido;
         await _context.SaveChangesAsync();
         return Ok(consulta);
+    }
+
+    /// <summary>
+    /// Valida los datos obligatorios del alta de una consulta.
+    /// Devuelve los errores por campo (claves en camelCase, como las usa el frontend).
+    /// </summary>
+    private static Dictionary<string, string> ValidarAltaConsulta(Consulta consulta)
+    {
+        var errores = new Dictionary<string, string>();
+
+        if (consulta.AfiliadoId is null or <= 0)
+            errores["afiliadoId"] = "El afiliado es obligatorio.";
+
+        if (consulta.ProfesionalId <= 0)
+            errores["profesionalId"] = "El profesional es obligatorio.";
+
+        if (!Enum.IsDefined(consulta.Modalidad))
+            errores["modalidad"] = "La modalidad no es válida.";
+
+        if (consulta.FechaHora == default)
+            errores["fechaHora"] = "La fecha y hora es obligatoria.";
+        else if (consulta.FechaHora <= DateTime.Now)
+            errores["fechaHora"] = "La fecha y hora debe ser posterior al momento actual.";
+
+        // El motivo es opcional (como en el código base): no se valida.
+        return errores;
     }
 
     /// <summary>
