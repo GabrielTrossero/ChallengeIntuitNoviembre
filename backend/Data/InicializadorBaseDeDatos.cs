@@ -14,8 +14,62 @@ public static class InicializadorBaseDeDatos
     public static void Inicializar(AppDbContext db)
     {
         MarcarEsquemaInicialSiCorresponde(db);
+        VerificarDatosAntesDePlanesYCoberturas(db);
         db.Database.Migrate();
     }
+
+    // PlanesYCoberturas convierte los textos de especialidad y plan en filas únicas y no vacías,
+    // y hace único el DNI. Con datos que no cumplen eso, la migración fallaría con un error
+    // genérico de SQLite (o crearía una especialidad aparte para "nutrición", sin cobertura):
+    // se verifica antes para informar todos los problemas juntos.
+    private static void VerificarDatosAntesDePlanesYCoberturas(AppDbContext db)
+    {
+        var idPlanesYCoberturas = typeof(PlanesYCoberturas).GetCustomAttribute<MigrationAttribute>()!.Id;
+        if (!db.Database.GetPendingMigrations().Contains(idPlanesYCoberturas)) return;
+        if (!ExisteTabla(db, "Afiliados") || !ExisteTabla(db, "Profesionales")) return;
+
+        var problemas = new List<string>();
+
+        var dniRepetidos = Consultar(db,
+            "SELECT \"DNI\" AS \"Value\" FROM \"Afiliados\" GROUP BY \"DNI\" HAVING COUNT(*) > 1 ORDER BY \"DNI\"");
+        if (dniRepetidos.Count > 0)
+            problemas.Add($"DNI repetidos: {string.Join(", ", dniRepetidos)}.");
+
+        var profesionalesSinEspecialidad = Consultar(db,
+            "SELECT CAST(\"Id\" AS TEXT) AS \"Value\" FROM \"Profesionales\" WHERE TRIM(\"Especialidad\") = '' ORDER BY \"Id\"");
+        if (profesionalesSinEspecialidad.Count > 0)
+            problemas.Add($"Profesionales sin especialidad (Id): {string.Join(", ", profesionalesSinEspecialidad)}.");
+
+        var afiliadosSinPlan = Consultar(db,
+            "SELECT CAST(\"Id\" AS TEXT) AS \"Value\" FROM \"Afiliados\" WHERE TRIM(\"Plan\") = '' ORDER BY \"Id\"");
+        if (afiliadosSinPlan.Count > 0)
+            problemas.Add($"Afiliados sin plan (Id): {string.Join(", ", afiliadosSinPlan)}.");
+
+        var especialidadesVariantes = VariantesPorMayusculas(db, "Profesionales", "Especialidad");
+        if (especialidadesVariantes.Count > 0)
+            problemas.Add($"Especialidades escritas de distintas formas: {string.Join("; ", especialidadesVariantes)}.");
+
+        var planesVariantes = VariantesPorMayusculas(db, "Afiliados", "Plan");
+        if (planesVariantes.Count > 0)
+            problemas.Add($"Planes escritos de distintas formas: {string.Join("; ", planesVariantes)}.");
+
+        if (problemas.Count == 0) return;
+
+        throw new InvalidOperationException(
+            "No se puede aplicar la migración PlanesYCoberturas. Corregí estos datos antes de volver a iniciar la API:\n- " +
+            string.Join("\n- ", problemas));
+    }
+
+    // LOWER de SQLite solo pasa a minúsculas letras sin acento: "NUTRICIÓN" y "nutrición" no se detectan.
+    private static List<string> VariantesPorMayusculas(AppDbContext db, string tabla, string columna) =>
+        Consultar(db,
+            $"SELECT GROUP_CONCAT(DISTINCT '\"' || TRIM(\"{columna}\") || '\"') AS \"Value\" FROM \"{tabla}\" " +
+            $"WHERE TRIM(\"{columna}\") <> '' GROUP BY LOWER(TRIM(\"{columna}\")) " +
+            $"HAVING COUNT(DISTINCT TRIM(\"{columna}\")) > 1 ORDER BY LOWER(TRIM(\"{columna}\"))");
+
+    // SQL fijo, sin datos del usuario: no hay riesgo de inyección en el SqlQueryRaw.
+    private static List<string> Consultar(AppDbContext db, string sql) =>
+        db.Database.SqlQueryRaw<string>(sql).ToList();
 
     // Una base creada con EnsureCreated no tiene historial de migraciones: sin marcarla,
     // Migrate() intentaría crear de nuevo las tablas y fallaría. Se registra EsquemaInicial

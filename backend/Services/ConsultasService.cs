@@ -23,8 +23,8 @@ public class ConsultasService : IConsultasService
 
     public Task<List<Consulta>> ListarAsync() =>
         _context.Consultas
-            .Include(c => c.Afiliado)
-            .Include(c => c.Profesional)
+            .Include(c => c.Afiliado).ThenInclude(a => a!.Plan)
+            .Include(c => c.Profesional).ThenInclude(p => p!.Especialidad)
             .ToListAsync();
 
     public async Task<Resultado<Consulta>> ObtenerAsync(int id)
@@ -49,7 +49,10 @@ public class ConsultasService : IConsultasService
             Motivo = request.Motivo?.Trim() ?? string.Empty
         };
 
-        var afiliado = await _context.Afiliados.FindAsync(consulta.AfiliadoId);
+        // Con plan y especialidad: la respuesta devuelve la consulta con su afiliado y profesional.
+        var afiliado = await _context.Afiliados
+            .Include(a => a.Plan)
+            .FirstOrDefaultAsync(a => a.Id == consulta.AfiliadoId);
         if (afiliado == null)
             return Falla.NoEncontrado("Afiliado no encontrado.");
 
@@ -59,7 +62,9 @@ public class ConsultasService : IConsultasService
         if (afiliado.Bloqueado)
             return Falla.ReglaNegocio("El afiliado se encuentra bloqueado para agendar consultas.");
 
-        var profesional = await _context.Profesionales.FindAsync(consulta.ProfesionalId);
+        var profesional = await _context.Profesionales
+            .Include(p => p.Especialidad)
+            .FirstOrDefaultAsync(p => p.Id == consulta.ProfesionalId);
         if (profesional == null)
             return Falla.NoEncontrado("Profesional no encontrado.");
 
@@ -155,7 +160,7 @@ public class ConsultasService : IConsultasService
 
     private Task<Consulta?> BuscarConsultaCompletaAsync(int id) =>
         _context.Consultas
-            .Include(c => c.Afiliado)
-            .Include(c => c.Profesional)
+            .Include(c => c.Afiliado).ThenInclude(a => a!.Plan)
+            .Include(c => c.Profesional).ThenInclude(p => p!.Especialidad)
             .FirstOrDefaultAsync(c => c.Id == id);
 }

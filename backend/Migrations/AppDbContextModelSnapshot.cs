@@ -44,9 +44,8 @@ namespace ConsultasPlan.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Plan")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("PlanId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Telefono")
                         .IsRequired()
@@ -60,7 +59,34 @@ namespace ConsultasPlan.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DNI")
+                        .IsUnique();
+
+                    b.HasIndex("PlanId");
+
                     b.ToTable("Afiliados");
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.Cobertura", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EspecialidadId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EspecialidadId");
+
+                    b.HasIndex("PlanId", "EspecialidadId")
+                        .IsUnique();
+
+                    b.ToTable("Coberturas");
                 });
 
             modelBuilder.Entity("ConsultasPlan.Models.Consulta", b =>
@@ -95,11 +121,86 @@ namespace ConsultasPlan.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AfiliadoId");
-
                     b.HasIndex("ProfesionalId");
 
+                    b.HasIndex("AfiliadoId", "FechaHora");
+
                     b.ToTable("Consultas");
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.Especialidad", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Especialidades", t =>
+                        {
+                            t.HasCheckConstraint("CK_Especialidades_Nombre", "TRIM(\"Nombre\") <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.LimiteCobertura", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CoberturaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Modalidad")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoberturaId");
+
+                    b.ToTable("LimitesCobertura", t =>
+                        {
+                            t.HasCheckConstraint("CK_LimitesCobertura_Cantidad", "\"Cantidad\" > 0");
+
+                            t.HasCheckConstraint("CK_LimitesCobertura_Modalidad", "\"Modalidad\" IS NULL OR \"Modalidad\" IN ('Presencial', 'Virtual')");
+
+                            t.HasCheckConstraint("CK_LimitesCobertura_Periodo", "\"Periodo\" IN ('Anual', 'Mensual')");
+                        });
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.Plan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Planes", t =>
+                        {
+                            t.HasCheckConstraint("CK_Planes_Nombre", "TRIM(\"Nombre\") <> ''");
+                        });
                 });
 
             modelBuilder.Entity("ConsultasPlan.Models.Profesional", b =>
@@ -108,9 +209,8 @@ namespace ConsultasPlan.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Especialidad")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("EspecialidadId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("NombreCompleto")
                         .IsRequired()
@@ -120,6 +220,8 @@ namespace ConsultasPlan.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EspecialidadId");
 
                     b.HasIndex("SedeId");
 
@@ -145,6 +247,36 @@ namespace ConsultasPlan.Migrations
                     b.ToTable("Sedes");
                 });
 
+            modelBuilder.Entity("ConsultasPlan.Models.Afiliado", b =>
+                {
+                    b.HasOne("ConsultasPlan.Models.Plan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.Cobertura", b =>
+                {
+                    b.HasOne("ConsultasPlan.Models.Especialidad", "Especialidad")
+                        .WithMany()
+                        .HasForeignKey("EspecialidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ConsultasPlan.Models.Plan", "Plan")
+                        .WithMany("Coberturas")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Especialidad");
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("ConsultasPlan.Models.Consulta", b =>
                 {
                     b.HasOne("ConsultasPlan.Models.Afiliado", "Afiliado")
@@ -155,7 +287,7 @@ namespace ConsultasPlan.Migrations
                     b.HasOne("ConsultasPlan.Models.Profesional", "Profesional")
                         .WithMany()
                         .HasForeignKey("ProfesionalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Afiliado");
@@ -163,15 +295,44 @@ namespace ConsultasPlan.Migrations
                     b.Navigation("Profesional");
                 });
 
+            modelBuilder.Entity("ConsultasPlan.Models.LimiteCobertura", b =>
+                {
+                    b.HasOne("ConsultasPlan.Models.Cobertura", "Cobertura")
+                        .WithMany("Limites")
+                        .HasForeignKey("CoberturaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cobertura");
+                });
+
             modelBuilder.Entity("ConsultasPlan.Models.Profesional", b =>
                 {
+                    b.HasOne("ConsultasPlan.Models.Especialidad", "Especialidad")
+                        .WithMany()
+                        .HasForeignKey("EspecialidadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("ConsultasPlan.Models.Sede", "Sede")
                         .WithMany()
                         .HasForeignKey("SedeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Especialidad");
+
                     b.Navigation("Sede");
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.Cobertura", b =>
+                {
+                    b.Navigation("Limites");
+                });
+
+            modelBuilder.Entity("ConsultasPlan.Models.Plan", b =>
+                {
+                    b.Navigation("Coberturas");
                 });
 #pragma warning restore 612, 618
         }

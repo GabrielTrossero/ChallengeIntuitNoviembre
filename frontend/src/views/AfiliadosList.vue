@@ -31,7 +31,7 @@
           <td>{{ a.dni }}</td>
           <td>{{ a.email }}</td>
           <td>{{ a.telefono }}</td>
-          <td>{{ a.plan }}</td>
+          <td>{{ a.plan?.nombre }}</td>
           <td>{{ a.consultasUsadas }}</td>
           <td>
             <span v-if="a.bloqueado" style="color: #d32f2f; font-weight: 600">Sí</span>

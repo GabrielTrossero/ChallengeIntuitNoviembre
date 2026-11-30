@@ -15,5 +15,8 @@ public class ProfesionalesService : IProfesionalesService
     }
 
     public Task<List<Profesional>> ListarAsync() =>
-        _context.Profesionales.Include(p => p.Sede).ToListAsync();
+        _context.Profesionales
+            .Include(p => p.Sede)
+            .Include(p => p.Especialidad)
+            .ToListAsync();
 }

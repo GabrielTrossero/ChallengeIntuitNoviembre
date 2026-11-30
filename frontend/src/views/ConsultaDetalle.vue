@@ -6,7 +6,7 @@
       <div class="detail-row"><span class="label">Afiliado</span><span>{{ consulta.afiliado?.nombreCompleto }}</span></div>
       <div class="detail-row"><span class="label">DNI</span><span>{{ consulta.afiliado?.dni }}</span></div>
       <div class="detail-row"><span class="label">Profesional</span><span>{{ consulta.profesional?.nombreCompleto }}</span></div>
-      <div class="detail-row"><span class="label">Especialidad</span><span>{{ consulta.profesional?.especialidad }}</span></div>
+      <div class="detail-row"><span class="label">Especialidad</span><span>{{ consulta.profesional?.especialidad?.nombre }}</span></div>
       <div class="detail-row"><span class="label">Fecha y hora</span><span>{{ formatFecha(consulta.fechaHora) }}</span></div>
       <div class="detail-row"><span class="label">Modalidad</span><span>{{ consulta.modalidad }}</span></div>
       <div class="detail-row"><span class="label">Estado</span><span>{{ consulta.estado }}</span></div>

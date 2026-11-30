@@ -20,7 +20,7 @@
           <td>{{ consulta.id }}</td>
           <td>{{ consulta.afiliado?.nombreCompleto }}</td>
           <td>{{ consulta.profesional?.nombreCompleto }}</td>
-          <td>{{ consulta.profesional?.especialidad }}</td>
+          <td>{{ consulta.profesional?.especialidad?.nombre }}</td>
           <td>{{ formatFecha(consulta.fechaHora) }}</td>
           <td>{{ consulta.modalidad }}</td>
           <td>
