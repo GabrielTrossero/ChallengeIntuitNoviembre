@@ -1,13 +1,5 @@
 import { reactive } from 'vue'
 
-/**
- * Estado global de notificaciones (toasts).
- *
- * Es un estado reactivo compartido: cualquier parte de la aplicación
- * (componentes, el interceptor de Axios, etc.) agrega notificaciones a esta
- * lista, y el componente Notificaciones.vue, montado una sola vez en App.vue,
- * las muestra. Vue vuelve a dibujar el componente cuando la lista cambia.
- */
 const notificaciones = reactive([])
 
 const DURACION_MS = 5000

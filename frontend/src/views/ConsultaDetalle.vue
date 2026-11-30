@@ -54,7 +54,6 @@ export default {
     puede(estado) {
       return this.consulta?.transicionesPermitidas?.includes(estado) ?? false
     },
-    // Los errores los notifica el interceptor de Axios.
     async ejecutar(accion, mensajeExito) {
       const res = await accion(this.consulta.id)
       this.consulta = res.data

@@ -17,10 +17,6 @@ public class AfiliadosController : ControllerBase
         _context = context;
     }
 
-    /// <summary>
-    /// Lista los afiliados activos. Con incluirInactivos=true también devuelve
-    /// los dados de baja (por ejemplo, para poder reactivarlos).
-    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] bool incluirInactivos = false)
     {
@@ -30,9 +26,7 @@ public class AfiliadosController : ControllerBase
         return Ok(afiliados);
     }
 
-    /// <summary>
-    /// Devuelve el afiliado aunque esté dado de baja, para poder consultar su historial.
-    /// </summary>
+    // A diferencia de GetAll, incluye dados de baja: se necesita para ver su historial.
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -90,14 +84,8 @@ public class AfiliadosController : ControllerBase
         return Ok(existing);
     }
 
-    /// <summary>
-    /// Baja lógica: marca al afiliado como inactivo sin borrarlo, para conservar
-    /// su historial de consultas (y el uso de su cupo). No se permite si tiene
-    /// consultas sin cerrar (pendientes o confirmadas), para que no queden
-    /// consultas abiertas de un afiliado dado de baja:
-    /// - futuras: deben cancelarse;
-    /// - pasadas: debe registrarse la atención o la inasistencia.
-    /// </summary>
+    // Baja lógica para conservar el historial y el uso de cupo. Se exige que no haya
+    // consultas sin cerrar para no dejar consultas abiertas de un afiliado inactivo.
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -125,7 +113,6 @@ public class AfiliadosController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Revierte la baja lógica de un afiliado, conservando su historial.</summary>
     [HttpPost("{id}/reactivar")]
     public async Task<IActionResult> Reactivar(int id)
     {
@@ -182,11 +169,8 @@ public class AfiliadosController : ControllerBase
                $"({accionPasadas}). Resolvelas antes de darlo de baja.";
     }
 
-    /// <summary>
-    /// El DNI identifica al afiliado: no puede repetirse, ni siquiera con un
-    /// afiliado dado de baja. Si se permitiera, dar de baja y volver a crear a un
-    /// afiliado le daría un registro nuevo, sin historial ni uso de cupo.
-    /// </summary>
+    // También se compara contra dados de baja: si no, recrear a un afiliado le daría
+    // un registro nuevo, sin historial ni uso de cupo.
     private async Task<IActionResult?> ValidarDniDisponibleAsync(string dni, int? idExcluido)
     {
         var existente = await _context.Afiliados
