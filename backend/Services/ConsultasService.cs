@@ -13,12 +13,15 @@ public class ConsultasService : IConsultasService
     private readonly AppDbContext _context;
     private readonly ReglasConsultasOptions _reglas;
     private readonly TimeProvider _reloj;
+    private readonly ICupoService _cupo;
 
-    public ConsultasService(AppDbContext context, IOptions<ReglasConsultasOptions> reglas, TimeProvider reloj)
+    public ConsultasService(
+        AppDbContext context, IOptions<ReglasConsultasOptions> reglas, TimeProvider reloj, ICupoService cupo)
     {
         _context = context;
         _reglas = reglas.Value;
         _reloj = reloj;
+        _cupo = cupo;
     }
 
     public Task<List<Consulta>> ListarAsync() =>
@@ -74,6 +77,10 @@ public class ConsultasService : IConsultasService
             c.Estado != EstadoConsulta.Cancelado);
         if (consultaConflicto)
             return Falla.ReglaNegocio("El profesional ya tiene una consulta en ese horario.");
+
+        // Al final: un afiliado bloqueado o un horario ocupado se informan aunque además no tenga cupo.
+        var cupo = await _cupo.VerificarAsync(afiliado, profesional, consulta.Modalidad, consulta.FechaHora);
+        if (cupo.Falla != null) return cupo.Falla;
 
         consulta.FechaCreacion = _reloj.GetUtcNow().UtcDateTime;
         consulta.Estado = EstadoConsulta.Pendiente;

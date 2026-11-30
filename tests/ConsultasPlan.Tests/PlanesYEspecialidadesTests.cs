@@ -23,10 +23,14 @@ public class PlanesYEspecialidadesTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private ConsultasService CrearServicioConsultas() =>
-        new(_db.CrearContexto(),
+    private ConsultasService CrearServicioConsultas()
+    {
+        var context = _db.CrearContexto();
+        return new(context,
             Microsoft.Extensions.Options.Options.Create(new ReglasConsultasOptions { HorasMinimasCancelacion = 24 }),
-            _reloj);
+            _reloj,
+            new CupoService(context, _reloj));
+    }
 
     private static JsonObject ComoJson(object valor) =>
         JsonSerializer.SerializeToNode(valor, OpcionesApi)!.AsObject();

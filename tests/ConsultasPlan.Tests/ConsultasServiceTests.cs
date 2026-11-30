@@ -21,11 +21,15 @@ public class ConsultasServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private ConsultasService CrearServicio(int horasMinimasCancelacion = 24, TimeProvider? reloj = null) =>
-        new(_db.CrearContexto(),
+    private ConsultasService CrearServicio(int horasMinimasCancelacion = 24, TimeProvider? reloj = null)
+    {
+        var context = _db.CrearContexto();
+        return new(context,
             Microsoft.Extensions.Options.Options.Create(
                 new ReglasConsultasOptions { HorasMinimasCancelacion = horasMinimasCancelacion }),
-            reloj ?? _reloj);
+            reloj ?? _reloj,
+            new CupoService(context, reloj ?? _reloj));
+    }
 
     private DateTime Ahora => _reloj.GetLocalNow().DateTime;
 
