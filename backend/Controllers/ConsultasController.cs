@@ -50,6 +50,9 @@ public class ConsultasController : ControllerBase
         if (afiliado == null)
             return NotFound(new { mensaje = "Afiliado no encontrado." });
 
+        if (!afiliado.isActive)
+            return BadRequest(new { mensaje = "El afiliado está dado de baja y no puede agendar consultas." });
+
         if (afiliado.Bloqueado)
             return BadRequest(new { mensaje = "El afiliado se encuentra bloqueado para agendar consultas." });
 
