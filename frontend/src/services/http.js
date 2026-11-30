@@ -1,12 +1,6 @@
 import axios from 'axios'
 import { notificar } from './notificaciones'
 
-/**
- * Cliente HTTP único de la aplicación.
- * El interceptor de respuesta centraliza el manejo de errores: clasifica cada
- * error, arma un mensaje para el usuario y lo muestra como notificación.
- * Los componentes no necesitan manejar errores de la API.
- */
 export const http = axios.create({
   baseURL: 'http://localhost:5000',
   timeout: 10000
@@ -23,10 +17,6 @@ export const TipoError = {
   DESCONOCIDO: 'desconocido'
 }
 
-/**
- * Clasifica un error de Axios y devuelve { tipo, mensaje }.
- * El mensaje de negocio que envía el backend ({ mensaje: '...' }) tiene prioridad.
- */
 export function clasificarError(error) {
   if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') {
     return { tipo: TipoError.TIMEOUT, mensaje: 'El servidor tardó demasiado en responder. Intentá nuevamente.' }
@@ -70,7 +60,7 @@ http.interceptors.response.use(
     const { tipo, mensaje } = clasificarError(error)
     error.tipo = tipo
     error.mensajeUsuario = mensaje
-    // Marca el error como ya informado, para que el manejador global no lo repita
+    // Lo usa el errorHandler global de main.js para no notificar dos veces.
     error.notificado = true
     notificar.error(mensaje)
 

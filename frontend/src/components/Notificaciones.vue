@@ -20,12 +20,10 @@ import { useNotificaciones } from '../services/notificaciones'
 
 const { notificaciones, cerrar } = useNotificaciones()
 
-// Separación entre los toasts y el borde superior visible (o la barra de navegación).
 const MARGEN = 16
 
-// La barra de navegación no es fija: al hacer scroll sale de la pantalla.
-// Los toasts se ubican debajo de la barra mientras se ve, y pegados al borde
-// superior cuando ya no se ve, para no quedar flotando sobre el contenido.
+// La barra de navegación no es fija: sin este cálculo, al hacer scroll los toasts
+// quedarían flotando sobre el contenido a la altura donde estaba la barra.
 const top = ref(MARGEN)
 let frame = null
 
@@ -36,7 +34,6 @@ function calcularPosicion() {
   top.value = Math.max(bordeInferiorBarra, 0) + MARGEN
 }
 
-// Limita el recálculo a una vez por cuadro de animación durante el scroll.
 function programarCalculo() {
   if (frame === null) frame = requestAnimationFrame(calcularPosicion)
 }

@@ -95,7 +95,7 @@
 import { consultasApi, afiliadosApi, profesionalesApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
 
-// Orden de los campos en pantalla: se usa para enfocar el primero con error.
+// En el orden en que aparecen en pantalla: se usa para enfocar el primero con error.
 const CAMPOS = ['afiliadoId', 'profesionalId', 'modalidad', 'fechaHora']
 
 // Formato que espera <input type="datetime-local"> (hora local, sin segundos).
@@ -104,8 +104,6 @@ function aFechaLocal(fecha) {
   return `${fecha.getFullYear()}-${p(fecha.getMonth() + 1)}-${p(fecha.getDate())}T${p(fecha.getHours())}:${p(fecha.getMinutes())}`
 }
 
-// Los errores de la API los notifica el interceptor de Axios.
-// Los errores de validación se muestran en cada campo.
 export default {
   name: 'ConsultaNueva',
   data() {
@@ -175,8 +173,7 @@ export default {
         notificar.exito(`Consulta #${res.data.id} creada.`)
         this.$router.push('/consultas')
       } catch (error) {
-        // Si el backend rechaza campos puntuales, se marcan en el formulario
-        // (el interceptor ya mostró la notificación con el mensaje general).
+        // El interceptor ya notificó el mensaje general; acá solo se marcan los campos.
         const erroresBackend = error?.response?.data?.errores
         if (erroresBackend) {
           this.errores = erroresBackend

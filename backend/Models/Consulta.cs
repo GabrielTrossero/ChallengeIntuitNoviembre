@@ -15,10 +15,7 @@ public class Consulta
     public DateTime FechaCreacion { get; set; }
     public string Motivo { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Estados a los que puede pasar la consulta desde su estado actual.
-    /// No se persiste; se expone para que el frontend muestre solo las acciones válidas.
-    /// </summary>
+    // Se expone para que el frontend muestre solo las acciones válidas sin duplicar las reglas.
     [NotMapped]
     public IReadOnlyList<EstadoConsulta> TransicionesPermitidas =>
         TransicionesEstadoConsulta.Siguientes(Estado);

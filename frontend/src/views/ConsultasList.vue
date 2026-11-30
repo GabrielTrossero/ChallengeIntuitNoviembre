@@ -43,7 +43,6 @@
 import { consultasApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
 
-// Los errores de la API los notifica el interceptor de Axios.
 export default {
   name: 'ConsultasList',
   data() {

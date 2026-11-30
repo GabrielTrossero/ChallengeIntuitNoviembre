@@ -1,11 +1,5 @@
 namespace ConsultasPlan.Models;
 
-/// <summary>
-/// Máquina de estados de una consulta: define qué cambios de estado son válidos.
-/// Cancelado, Atendido e Inasistencia son estados finales.
-/// Confirmado es un paso opcional: desde Pendiente se puede atender o registrar
-/// la inasistencia sin haber confirmado.
-/// </summary>
 public static class TransicionesEstadoConsulta
 {
     private static readonly Dictionary<EstadoConsulta, EstadoConsulta[]> Permitidas = new()

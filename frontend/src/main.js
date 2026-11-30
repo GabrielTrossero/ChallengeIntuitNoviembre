@@ -5,9 +5,7 @@ import { notificar } from './services/notificaciones'
 
 const app = createApp(App)
 
-// Último recurso para errores no controlados en componentes (incluye promesas
-// rechazadas en eventos y hooks). Los errores de la API ya fueron notificados
-// por el interceptor de Axios, así que no se repiten.
+// Los errores de la API ya los notificó el interceptor (error.notificado): no se repiten.
 app.config.errorHandler = (error) => {
   if (error?.notificado) return
   console.error(error)

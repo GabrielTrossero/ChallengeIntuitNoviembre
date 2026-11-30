@@ -57,14 +57,12 @@
 import { afiliadosApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
 
-// Los errores de la API los notifica el interceptor de Axios.
 export default {
   name: 'AfiliadosList',
   data() {
     return {
       afiliados: [],
       mostrarInactivos: false,
-      // Id del afiliado cuya baja se está confirmando (null si ninguno)
       confirmandoBaja: null,
       procesando: false
     }
@@ -81,7 +79,6 @@ export default {
     reemplazar(afiliado) {
       this.afiliados = this.afiliados.map(a => (a.id === afiliado.id ? afiliado : a))
     },
-    // Baja lógica: el afiliado deja de listarse pero conserva su historial.
     async darDeBaja(id) {
       this.procesando = true
       try {

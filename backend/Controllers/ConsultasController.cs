@@ -181,10 +181,6 @@ public class ConsultasController : ControllerBase
         return errores;
     }
 
-    /// <summary>
-    /// Obtiene la consulta con su afiliado y profesional, para que las respuestas
-    /// de todas las acciones tengan los mismos datos que el detalle.
-    /// </summary>
     private Task<Consulta?> BuscarConsultaCompletaAsync(int id) =>
         _context.Consultas
             .Include(c => c.Afiliado)
