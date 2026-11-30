@@ -12,6 +12,7 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
 {
     private readonly SqliteConnection _conexion;
     private int _ultimoDni = 30000000;
+    private static readonly DateTime FechaAuditoria = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     public BaseDeDatosEnMemoria()
     {
@@ -34,7 +35,7 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
             Email = "afiliado@test.com",
             Telefono = "1100000000",
             Bloqueado = bloqueado,
-            createdAt = DateTime.UtcNow,
+            createdAt = FechaAuditoria,
             isActive = activo
         };
         context.Afiliados.Add(afiliado);
@@ -66,7 +67,7 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
             FechaHora = fechaHora,
             Estado = estado,
             Modalidad = ModalidadConsulta.Presencial,
-            FechaCreacion = DateTime.UtcNow,
+            FechaCreacion = FechaAuditoria,
             Motivo = "Prueba"
         };
         context.Consultas.Add(consulta);

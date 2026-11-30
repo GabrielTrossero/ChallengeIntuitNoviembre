@@ -2,13 +2,14 @@ using ConsultasPlan.Dtos;
 using ConsultasPlan.Models;
 using ConsultasPlan.Options;
 using ConsultasPlan.Services;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ConsultasPlan.Tests;
 
-// Las fechas son relativas a DateTime.Now porque el servicio todavía lee el reloj del sistema.
 public class ConsultasServiceTests : IDisposable
 {
     private readonly BaseDeDatosEnMemoria _db = new();
+    private readonly FakeTimeProvider _reloj = RelojDePrueba.EnHoraNegocio(new DateTime(2026, 6, 15, 12, 0, 0));
     private readonly Afiliado _afiliado;
     private readonly Profesional _profesional;
 
@@ -20,13 +21,15 @@ public class ConsultasServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private ConsultasService CrearServicio(int horasMinimasCancelacion = 24) =>
+    private ConsultasService CrearServicio(int horasMinimasCancelacion = 24, TimeProvider? reloj = null) =>
         new(_db.CrearContexto(),
             Microsoft.Extensions.Options.Options.Create(
                 new ReglasConsultasOptions { HorasMinimasCancelacion = horasMinimasCancelacion }),
-            TimeProvider.System);
+            reloj ?? _reloj);
 
-    private static DateTime EnDias(int dias) => DateTime.Today.AddDays(dias).AddHours(10);
+    private DateTime Ahora => _reloj.GetLocalNow().DateTime;
+
+    private DateTime EnDias(int dias) => Ahora.Date.AddDays(dias).AddHours(10);
 
     private CrearConsultaRequest RequestValido() => new()
     {
@@ -83,7 +86,7 @@ public class ConsultasServiceTests : IDisposable
     public async Task Crear_ConFechaPasada_DevuelveErrorDeFecha()
     {
         var request = RequestValido();
-        request.FechaHora = DateTime.Now.AddMinutes(-1);
+        request.FechaHora = Ahora.AddMinutes(-1);
 
         var resultado = await CrearServicio().CrearAsync(request);
 
@@ -206,7 +209,7 @@ public class ConsultasServiceTests : IDisposable
     [Fact]
     public async Task Confirmar_PendientePasada_DevuelveReglaNegocio()
     {
-        var consulta = AgregarConsulta(DateTime.Now.AddHours(-1));
+        var consulta = AgregarConsulta(Ahora.AddHours(-1));
 
         var resultado = await CrearServicio().ConfirmarAsync(consulta.Id);
 
@@ -231,7 +234,7 @@ public class ConsultasServiceTests : IDisposable
     public async Task Acciones_SobreConsultaCerrada_DevuelvenTransicionInvalida(EstadoConsulta estadoFinal)
     {
         var futura = AgregarConsulta(EnDias(5), estadoFinal);
-        var pasada = AgregarConsulta(DateTime.Now.AddHours(-1), estadoFinal);
+        var pasada = AgregarConsulta(Ahora.AddHours(-1), estadoFinal);
         var servicio = CrearServicio();
 
         var resultados = new[]
@@ -272,7 +275,7 @@ public class ConsultasServiceTests : IDisposable
     [InlineData(EstadoConsulta.Confirmado)]
     public async Task Cancelar_ConMasAnticipacionQueLaMinima_LaCancela(EstadoConsulta estado)
     {
-        var consulta = AgregarConsulta(DateTime.Now.AddHours(25), estado);
+        var consulta = AgregarConsulta(Ahora.AddHours(25), estado);
 
         var resultado = await CrearServicio().CancelarAsync(consulta.Id);
 
@@ -283,7 +286,7 @@ public class ConsultasServiceTests : IDisposable
     [Fact]
     public async Task Cancelar_ConMenosAnticipacionQueLaMinima_DevuelveReglaNegocio()
     {
-        var consulta = AgregarConsulta(DateTime.Now.AddHours(23));
+        var consulta = AgregarConsulta(Ahora.AddHours(23));
 
         var resultado = await CrearServicio().CancelarAsync(consulta.Id);
 
@@ -295,7 +298,7 @@ public class ConsultasServiceTests : IDisposable
     [Fact]
     public async Task Cancelar_UsaLaAnticipacionConfigurada()
     {
-        var consulta = AgregarConsulta(DateTime.Now.AddHours(30));
+        var consulta = AgregarConsulta(Ahora.AddHours(30));
 
         var conMinimo48 = await CrearServicio(horasMinimasCancelacion: 48).CancelarAsync(consulta.Id);
         var conMinimo24 = await CrearServicio(horasMinimasCancelacion: 24).CancelarAsync(consulta.Id);
@@ -307,7 +310,7 @@ public class ConsultasServiceTests : IDisposable
     [Fact]
     public async Task MarcarInasistencia_ConsultaPasada_LaRegistra()
     {
-        var consulta = AgregarConsulta(DateTime.Now.AddHours(-1), EstadoConsulta.Confirmado);
+        var consulta = AgregarConsulta(Ahora.AddHours(-1), EstadoConsulta.Confirmado);
 
         var resultado = await CrearServicio().MarcarInasistenciaAsync(consulta.Id);
 
@@ -328,7 +331,7 @@ public class ConsultasServiceTests : IDisposable
     [Fact]
     public async Task RegistrarAtencion_ConsultaPasadaDelAnio_LaRegistra()
     {
-        var consulta = AgregarConsulta(DateTime.Now.AddMinutes(-1));
+        var consulta = AgregarConsulta(Ahora.AddMinutes(-1));
 
         var resultado = await CrearServicio().RegistrarAtencionAsync(consulta.Id);
 
@@ -349,10 +352,67 @@ public class ConsultasServiceTests : IDisposable
     [Fact]
     public async Task RegistrarAtencion_ConsultaDelAnioAnterior_DevuelveReglaNegocio()
     {
-        var consulta = AgregarConsulta(new DateTime(DateTime.Now.Year - 1, 6, 1, 10, 0, 0));
+        var consulta = AgregarConsulta(new DateTime(Ahora.Year - 1, 6, 1, 10, 0, 0));
 
         var resultado = await CrearServicio().RegistrarAtencionAsync(consulta.Id);
 
         Assert.Equal("Solo se pueden registrar atenciones de consultas del año en curso.", resultado.Falla?.Mensaje);
+    }
+
+    // Servidor en UTC: a las 23:30 UTC son las 20:30 en el negocio, así que un turno
+    // de las 22:00 todavía no pasó aunque el reloj del servidor ya lo haya superado.
+    [Fact]
+    public async Task ServidorEnUtc_TurnoPosteriorALaHoraDelNegocio_SeTrataComoFuturo()
+    {
+        var reloj = RelojDePrueba.EnUtc(new DateTime(2026, 6, 15, 23, 30, 0));
+        var turno = new DateTime(2026, 6, 15, 22, 0, 0);
+        var aConfirmar = AgregarConsulta(turno);
+        var aMarcarInasistencia = AgregarConsulta(turno, EstadoConsulta.Confirmado);
+        var request = RequestValido();
+        request.FechaHora = turno.AddMinutes(30);
+
+        var confirmacion = await CrearServicio(reloj: reloj).ConfirmarAsync(aConfirmar.Id);
+        var inasistencia = await CrearServicio(reloj: reloj).MarcarInasistenciaAsync(aMarcarInasistencia.Id);
+        var alta = await CrearServicio(reloj: reloj).CrearAsync(request);
+
+        Assert.True(confirmacion.EsExito);
+        Assert.Equal("No se puede registrar una inasistencia sobre una consulta futura.", inasistencia.Falla?.Mensaje);
+        Assert.True(alta.EsExito);
+    }
+
+    // Corte de año: a las 01:00 UTC del 1/1 en el negocio todavía es 31/12 (22:00),
+    // así que un turno del 31/12 sigue siendo del año en curso.
+    [Fact]
+    public async Task ServidorEnUtc_AtencionDel31DeDiciembreTrasLaMedianocheUtc_SeAcepta()
+    {
+        var reloj = RelojDePrueba.EnUtc(new DateTime(2027, 1, 1, 1, 0, 0));
+        var consulta = AgregarConsulta(new DateTime(2026, 12, 31, 21, 0, 0), EstadoConsulta.Confirmado);
+
+        var resultado = await CrearServicio(reloj: reloj).RegistrarAtencionAsync(consulta.Id);
+
+        Assert.True(resultado.EsExito);
+        Assert.Equal(EstadoConsulta.Atendido, await EstadoGuardado(consulta.Id));
+    }
+
+    // 13:00 UTC = 10:00 en el negocio: la anticipación se cuenta desde las 10:00.
+    [Theory]
+    [InlineData(12, true)]  // 26 hs; medida contra la hora UTC serían 23 hs y se rechazaría
+    [InlineData(9, false)]  // 23 hs: sigue rechazándose
+    public async Task ServidorEnUtc_AnticipacionParaCancelar_SeMideEnHoraDelNegocio(int horaDelTurno, bool sePuedeCancelar)
+    {
+        var reloj = RelojDePrueba.EnUtc(new DateTime(2026, 6, 15, 13, 0, 0));
+        var consulta = AgregarConsulta(new DateTime(2026, 6, 16, horaDelTurno, 0, 0));
+
+        var resultado = await CrearServicio(reloj: reloj).CancelarAsync(consulta.Id);
+
+        Assert.Equal(sePuedeCancelar, resultado.EsExito);
+    }
+
+    [Fact]
+    public async Task Crear_GuardaLaFechaDeCreacionEnUtc()
+    {
+        var resultado = await CrearServicio().CrearAsync(RequestValido());
+
+        Assert.Equal(new DateTime(2026, 6, 15, 15, 0, 0), resultado.Valor!.FechaCreacion);
     }
 }
