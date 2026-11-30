@@ -92,7 +92,7 @@ public class ConsultasController : ControllerBase
         return Ok(consulta);
     }
 
-    [HttpGet("cancelar/{id}")]
+    [HttpPost("{id}/cancelar")]
     public async Task<IActionResult> CancelarConsulta(int id)
     {
         var consulta = await BuscarConsultaCompletaAsync(id);

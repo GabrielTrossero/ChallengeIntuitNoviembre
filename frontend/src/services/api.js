@@ -5,7 +5,7 @@ export const consultasApi = {
   getById:            (id)        => http.get(`/consultas/${id}`),
   create:             (data)      => http.post('/consultas', data),
   confirmar:          (id)        => http.post(`/consultas/${id}/confirmar`),
-  cancelar:           (id)        => http.get(`/consultas/cancelar/${id}`),
+  cancelar:           (id)        => http.post(`/consultas/${id}/cancelar`),
   marcarInasistencia: (id)        => http.post(`/consultas/${id}/inasistencia`),
   registrarAtencion:  (id)        => http.post(`/consultas/${id}/atencion`)
 }
