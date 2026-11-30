@@ -8,8 +8,16 @@ using ConsultasPlan.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=consultas.db"));
+// Sin valor por defecto en appsettings.json: fuera de Development la conexión tiene que
+// venir del ambiente, y si falta es preferible no arrancar que crear una base vacía.
+var cadenaConexion = builder.Configuration.GetConnectionString("Consultas");
+if (string.IsNullOrWhiteSpace(cadenaConexion))
+    throw new InvalidOperationException(
+        "Falta la cadena de conexión ConnectionStrings:Consultas. En desarrollo se toma de " +
+        "appsettings.Development.json o de los user secrets; en otros ambientes, de la variable " +
+        "de entorno ConnectionStrings__Consultas.");
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(cadenaConexion));
 
 builder.Services.AddOptions<ReglasConsultasOptions>()
     .Bind(builder.Configuration.GetSection(ReglasConsultasOptions.Seccion))
