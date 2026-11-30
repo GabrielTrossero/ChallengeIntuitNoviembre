@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
 using ConsultasPlan.Options;
+using ConsultasPlan.Services;
+using ConsultasPlan.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,10 @@ builder.Services.AddOptions<ReglasConsultasOptions>()
     .Validate(o => o.HorasMinimasCancelacion > 0,
         $"{ReglasConsultasOptions.Seccion}:HorasMinimasCancelacion debe estar configurado y ser mayor a 0.")
     .ValidateOnStart();
+
+builder.Services.AddScoped<IAfiliadosService, AfiliadosService>();
+builder.Services.AddScoped<IProfesionalesService, ProfesionalesService>();
+builder.Services.AddScoped<ISedesService, SedesService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
