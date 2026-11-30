@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ConsultasPlan.Data;
 using ConsultasPlan.Dtos;
-using ConsultasPlan.Helpers;
 using ConsultasPlan.Models;
 using ConsultasPlan.Services.Interfaces;
 using ConsultasPlan.Options;
@@ -13,11 +12,13 @@ public class ConsultasService : IConsultasService
 {
     private readonly AppDbContext _context;
     private readonly ReglasConsultasOptions _reglas;
+    private readonly TimeProvider _reloj;
 
-    public ConsultasService(AppDbContext context, IOptions<ReglasConsultasOptions> reglas)
+    public ConsultasService(AppDbContext context, IOptions<ReglasConsultasOptions> reglas, TimeProvider reloj)
     {
         _context = context;
         _reglas = reglas.Value;
+        _reloj = reloj;
     }
 
     public Task<List<Consulta>> ListarAsync() =>
@@ -69,7 +70,7 @@ public class ConsultasService : IConsultasService
         if (consultaConflicto)
             return Falla.ReglaNegocio("El profesional ya tiene una consulta en ese horario.");
 
-        consulta.FechaCreacion = DateTime.UtcNow;
+        consulta.FechaCreacion = _reloj.GetUtcNow().UtcDateTime;
         consulta.Estado = EstadoConsulta.Pendiente;
         _context.Consultas.Add(consulta);
         await _context.SaveChangesAsync();
@@ -78,28 +79,29 @@ public class ConsultasService : IConsultasService
 
     public Task<Resultado<Consulta>> ConfirmarAsync(int id) =>
         CambiarEstadoAsync(id, EstadoConsulta.Confirmado, consulta =>
-            consulta.FechaHora <= DateTime.Now
+            consulta.FechaHora <= AhoraNegocio()
                 ? "No se puede confirmar una consulta cuya fecha ya pasó."
                 : null);
 
     public Task<Resultado<Consulta>> CancelarAsync(int id) =>
         CambiarEstadoAsync(id, EstadoConsulta.Cancelado, consulta =>
-            consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(_reglas.HorasMinimasCancelacion)
+            consulta.FechaHora - AhoraNegocio() < TimeSpan.FromHours(_reglas.HorasMinimasCancelacion)
                 ? $"No se puede cancelar con menos de {_reglas.HorasMinimasCancelacion} horas de anticipación."
                 : null);
 
     public Task<Resultado<Consulta>> MarcarInasistenciaAsync(int id) =>
         CambiarEstadoAsync(id, EstadoConsulta.Inasistencia, consulta =>
-            consulta.FechaHora > DateTime.Now
+            consulta.FechaHora > AhoraNegocio()
                 ? "No se puede registrar una inasistencia sobre una consulta futura."
                 : null);
 
     public Task<Resultado<Consulta>> RegistrarAtencionAsync(int id) =>
         CambiarEstadoAsync(id, EstadoConsulta.Atendido, consulta =>
         {
-            if (consulta.FechaHora > DateTime.Now)
+            var ahora = AhoraNegocio();
+            if (consulta.FechaHora > ahora)
                 return "No se puede registrar la atención de una consulta futura.";
-            if (!consulta.FechaHora.IsInCurrentYear())
+            if (consulta.FechaHora.Year != ahora.Year)
                 return "Solo se pueden registrar atenciones de consultas del año en curso.";
             return null;
         });
@@ -124,7 +126,7 @@ public class ConsultasService : IConsultasService
     }
 
     // Claves en camelCase: el frontend las usa para marcar cada campo del formulario.
-    private static Dictionary<string, string> ValidarAltaConsulta(CrearConsultaRequest request)
+    private Dictionary<string, string> ValidarAltaConsulta(CrearConsultaRequest request)
     {
         var errores = new Dictionary<string, string>();
 
@@ -141,12 +143,15 @@ public class ConsultasService : IConsultasService
 
         if (request.FechaHora is null || request.FechaHora == default(DateTime))
             errores["fechaHora"] = "La fecha y hora es obligatoria.";
-        else if (request.FechaHora <= DateTime.Now)
+        else if (request.FechaHora <= AhoraNegocio())
             errores["fechaHora"] = "La fecha y hora debe ser posterior al momento actual.";
 
         // El motivo es opcional, como en el código base.
         return errores;
     }
+
+    // FechaHora se guarda sin zona y en hora del negocio: se compara contra la misma referencia.
+    private DateTime AhoraNegocio() => _reloj.GetLocalNow().DateTime;
 
     private Task<Consulta?> BuscarConsultaCompletaAsync(int id) =>
         _context.Consultas

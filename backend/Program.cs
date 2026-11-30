@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ConsultasPlan.Data;
 using ConsultasPlan.Middleware;
 using ConsultasPlan.Options;
@@ -15,6 +16,17 @@ builder.Services.AddOptions<ReglasConsultasOptions>()
     .Validate(o => o.HorasMinimasCancelacion > 0,
         $"{ReglasConsultasOptions.Seccion}:HorasMinimasCancelacion debe estar configurado y ser mayor a 0.")
     .ValidateOnStart();
+
+builder.Services.AddOptions<NegocioOptions>()
+    .Bind(builder.Configuration.GetSection(NegocioOptions.Seccion))
+    .Validate(o => ExisteZonaHoraria(o.ZonaHoraria),
+        $"{NegocioOptions.Seccion}:ZonaHoraria debe estar configurada con un id de zona horaria existente.")
+    .ValidateOnStart();
+
+// Las opciones se validan al resolver .Value, antes de buscar la zona: si es inválida,
+// el error que se ve es el mensaje de arriba y no una TimeZoneNotFoundException.
+builder.Services.AddSingleton<TimeProvider>(sp => new TimeProviderNegocio(
+    TimeZoneInfo.FindSystemTimeZoneById(sp.GetRequiredService<IOptions<NegocioOptions>>().Value.ZonaHoraria)));
 
 builder.Services.AddScoped<IConsultasService, ConsultasService>();
 builder.Services.AddScoped<IAfiliadosService, AfiliadosService>();
@@ -50,7 +62,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
-    DbSeeder.Seed(db);
+    DbSeeder.Seed(db, scope.ServiceProvider.GetRequiredService<TimeProvider>());
 }
 
 // En .NET 8 UseExceptionHandler() sin argumentos no arranca si no se configura un
@@ -64,3 +76,17 @@ app.UseSwaggerUI();
 app.UseCors();
 app.MapControllers();
 app.Run();
+
+static bool ExisteZonaHoraria(string? id)
+{
+    if (string.IsNullOrWhiteSpace(id)) return false;
+    try
+    {
+        TimeZoneInfo.FindSystemTimeZoneById(id);
+        return true;
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        return false;
+    }
+}

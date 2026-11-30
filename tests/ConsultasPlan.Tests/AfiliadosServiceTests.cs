@@ -1,16 +1,20 @@
 using ConsultasPlan.Dtos;
 using ConsultasPlan.Models;
 using ConsultasPlan.Services;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ConsultasPlan.Tests;
 
 public class AfiliadosServiceTests : IDisposable
 {
     private readonly BaseDeDatosEnMemoria _db = new();
+    private readonly FakeTimeProvider _reloj = RelojDePrueba.EnHoraNegocio(new DateTime(2026, 6, 15, 12, 0, 0));
 
     public void Dispose() => _db.Dispose();
 
-    private AfiliadosService CrearServicio() => new(_db.CrearContexto());
+    private DateTime Ahora => _reloj.GetLocalNow().DateTime;
+
+    private AfiliadosService CrearServicio() => new(_db.CrearContexto(), _reloj);
 
     private static AfiliadoRequest RequestValido(string dni = "40111222") => new()
     {
@@ -163,9 +167,9 @@ public class AfiliadosServiceTests : IDisposable
     {
         var afiliado = _db.AgregarAfiliado();
         var profesional = _db.AgregarProfesional();
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(-10), EstadoConsulta.Atendido);
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(-5), EstadoConsulta.Inasistencia);
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(5), EstadoConsulta.Cancelado);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(-10), EstadoConsulta.Atendido);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(-5), EstadoConsulta.Inasistencia);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(5), EstadoConsulta.Cancelado);
 
         var resultado = await CrearServicio().DarDeBajaAsync(afiliado.Id);
 
@@ -192,7 +196,7 @@ public class AfiliadosServiceTests : IDisposable
     {
         var afiliado = _db.AgregarAfiliado();
         var profesional = _db.AgregarProfesional();
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(3), estado);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(3), estado);
 
         var resultado = await CrearServicio().DarDeBajaAsync(afiliado.Id);
 
@@ -207,8 +211,8 @@ public class AfiliadosServiceTests : IDisposable
     {
         var afiliado = _db.AgregarAfiliado();
         var profesional = _db.AgregarProfesional();
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(-3), EstadoConsulta.Pendiente);
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(-2), EstadoConsulta.Confirmado);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(-3), EstadoConsulta.Pendiente);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(-2), EstadoConsulta.Confirmado);
 
         var resultado = await CrearServicio().DarDeBajaAsync(afiliado.Id);
 
@@ -223,9 +227,9 @@ public class AfiliadosServiceTests : IDisposable
     {
         var afiliado = _db.AgregarAfiliado();
         var profesional = _db.AgregarProfesional();
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(2), EstadoConsulta.Pendiente);
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(4), EstadoConsulta.Confirmado);
-        _db.AgregarConsulta(afiliado.Id, profesional.Id, DateTime.Now.AddDays(-2), EstadoConsulta.Pendiente);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(2), EstadoConsulta.Pendiente);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(4), EstadoConsulta.Confirmado);
+        _db.AgregarConsulta(afiliado.Id, profesional.Id, Ahora.AddDays(-2), EstadoConsulta.Pendiente);
 
         var resultado = await CrearServicio().DarDeBajaAsync(afiliado.Id);
 
@@ -241,7 +245,7 @@ public class AfiliadosServiceTests : IDisposable
         var afiliado = _db.AgregarAfiliado();
         var otro = _db.AgregarAfiliado();
         var profesional = _db.AgregarProfesional();
-        _db.AgregarConsulta(otro.Id, profesional.Id, DateTime.Now.AddDays(3), EstadoConsulta.Pendiente);
+        _db.AgregarConsulta(otro.Id, profesional.Id, Ahora.AddDays(3), EstadoConsulta.Pendiente);
 
         var resultado = await CrearServicio().DarDeBajaAsync(afiliado.Id);
 
