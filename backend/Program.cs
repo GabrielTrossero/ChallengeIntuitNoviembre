@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
+using ConsultasPlan.Middleware;
 using ConsultasPlan.Options;
 using ConsultasPlan.Services;
 using ConsultasPlan.Services.Interfaces;
@@ -19,6 +20,8 @@ builder.Services.AddScoped<IConsultasService, ConsultasService>();
 builder.Services.AddScoped<IAfiliadosService, AfiliadosService>();
 builder.Services.AddScoped<IProfesionalesService, ProfesionalesService>();
 builder.Services.AddScoped<ISedesService, SedesService>();
+
+builder.Services.AddExceptionHandler<ManejadorExcepcionesGlobal>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -49,6 +52,11 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
     DbSeeder.Seed(db);
 }
+
+// En .NET 8 UseExceptionHandler() sin argumentos no arranca si no se configura un
+// pipeline de error o AddProblemDetails, aunque haya un IExceptionHandler registrado.
+// Este pipeline vacío nunca se ejecuta: ManejadorExcepcionesGlobal siempre maneja la excepción.
+app.UseExceptionHandler(_ => { });
 
 app.UseSwagger();
 app.UseSwaggerUI();
