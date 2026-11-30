@@ -40,6 +40,8 @@ builder.Services.AddScoped<IConsultasService, ConsultasService>();
 builder.Services.AddScoped<IAfiliadosService, AfiliadosService>();
 builder.Services.AddScoped<IProfesionalesService, ProfesionalesService>();
 builder.Services.AddScoped<ISedesService, SedesService>();
+builder.Services.AddScoped<IEspecialidadesService, EspecialidadesService>();
+builder.Services.AddScoped<IPlanesService, PlanesService>();
 
 builder.Services.AddExceptionHandler<ManejadorExcepcionesGlobal>();
 
