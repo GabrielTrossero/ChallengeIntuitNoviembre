@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
+using ConsultasPlan.Dtos;
 using ConsultasPlan.Models;
 using ConsultasPlan.Helpers;
 using ConsultasPlan.Options;
@@ -40,11 +41,21 @@ public class ConsultasController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CrearConsulta([FromBody] Consulta consulta)
+    public async Task<IActionResult> CrearConsulta([FromBody] CrearConsultaRequest request)
     {
-        var errores = ValidarAltaConsulta(consulta);
+        var errores = ValidarAltaConsulta(request);
         if (errores.Count > 0)
             return BadRequest(new { mensaje = string.Join(" ", errores.Values), errores });
+
+        // Los campos obligatorios ya se validaron: los .Value no pueden fallar.
+        var consulta = new Consulta
+        {
+            AfiliadoId = request.AfiliadoId!.Value,
+            ProfesionalId = request.ProfesionalId!.Value,
+            Modalidad = request.Modalidad!.Value,
+            FechaHora = request.FechaHora!.Value,
+            Motivo = request.Motivo?.Trim() ?? string.Empty
+        };
 
         var afiliado = await _context.Afiliados.FindAsync(consulta.AfiliadoId);
         if (afiliado == null)
@@ -67,7 +78,6 @@ public class ConsultasController : ControllerBase
         if (consultaConflicto)
             return BadRequest(new { mensaje = "El profesional ya tiene una consulta en ese horario." });
 
-        consulta.Motivo = consulta.Motivo?.Trim() ?? string.Empty;
         consulta.FechaCreacion = DateTime.UtcNow;
         consulta.Estado = EstadoConsulta.Pendiente;
         _context.Consultas.Add(consulta);
@@ -146,29 +156,28 @@ public class ConsultasController : ControllerBase
         return Ok(consulta);
     }
 
-    /// <summary>
-    /// Valida los datos obligatorios del alta de una consulta.
-    /// Devuelve los errores por campo (claves en camelCase, como las usa el frontend).
-    /// </summary>
-    private static Dictionary<string, string> ValidarAltaConsulta(Consulta consulta)
+    // Claves en camelCase: el frontend las usa para marcar cada campo del formulario.
+    private static Dictionary<string, string> ValidarAltaConsulta(CrearConsultaRequest request)
     {
         var errores = new Dictionary<string, string>();
 
-        if (consulta.AfiliadoId is null or <= 0)
+        if (request.AfiliadoId is null or <= 0)
             errores["afiliadoId"] = "El afiliado es obligatorio.";
 
-        if (consulta.ProfesionalId <= 0)
+        if (request.ProfesionalId is null or <= 0)
             errores["profesionalId"] = "El profesional es obligatorio.";
 
-        if (!Enum.IsDefined(consulta.Modalidad))
+        if (request.Modalidad is null)
+            errores["modalidad"] = "La modalidad es obligatoria.";
+        else if (!Enum.IsDefined(request.Modalidad.Value))
             errores["modalidad"] = "La modalidad no es válida.";
 
-        if (consulta.FechaHora == default)
+        if (request.FechaHora is null || request.FechaHora == default(DateTime))
             errores["fechaHora"] = "La fecha y hora es obligatoria.";
-        else if (consulta.FechaHora <= DateTime.Now)
+        else if (request.FechaHora <= DateTime.Now)
             errores["fechaHora"] = "La fecha y hora debe ser posterior al momento actual.";
 
-        // El motivo es opcional (como en el código base): no se valida.
+        // El motivo es opcional, como en el código base.
         return errores;
     }
 
