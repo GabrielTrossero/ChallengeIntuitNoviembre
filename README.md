@@ -1,5 +1,7 @@
 # Consultas de Afiliados
 
+[![CI](https://github.com/GabrielTrossero/ChallengeIntuitNoviembre/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/GabrielTrossero/ChallengeIntuitNoviembre/actions/workflows/ci.yml)
+
 Sistema de gestión de consultas médicas para los afiliados de un plan de salud. Permite registrar afiliados, asignar consultas con profesionales de distintas especialidades y hacer seguimiento del estado de cada consulta.
 
 ## Requisitos
@@ -65,10 +67,29 @@ El cliente levanta en **http://localhost:5173**.
 
 ---
 
+## Tests
+
+```bash
+dotnet test backend/ConsultasPlan.sln
+```
+
+---
+
+## Integración continua
+
+Cada push y cada pull request a `develop` o `main` ejecuta el workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) en GitHub Actions, con dos jobs en paralelo:
+
+- **Backend:** restaura, compila en Release y ejecuta los tests.
+- **Frontend:** instala las dependencias con `npm ci` y compila con `npm run build`.
+
+---
+
 ## Estructura del proyecto
 
 ```
 /
+├── .github/     # Workflow de integración continua
 ├── backend/     # API REST (.NET 8 · EF Core · SQLite)
-└── frontend/    # SPA (Vue 3 · Vite)
+├── frontend/    # SPA (Vue 3 · Vite)
+└── tests/       # Tests de los servicios (xUnit · SQLite en memoria)
 ```
