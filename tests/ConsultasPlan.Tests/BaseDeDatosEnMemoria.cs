@@ -19,7 +19,7 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
         _conexion = new SqliteConnection("DataSource=:memory:");
         _conexion.Open();
         using var context = CrearContexto();
-        context.Database.EnsureCreated();
+        InicializadorBaseDeDatos.Inicializar(context);
     }
 
     public AppDbContext CrearContexto() =>
