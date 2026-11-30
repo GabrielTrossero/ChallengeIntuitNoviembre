@@ -22,6 +22,20 @@ La base de datos SQLite (`consultas.db`) se crea automáticamente en la primera 
 
 **Swagger:** http://localhost:5000/swagger
 
+### Migraciones de base de datos
+
+El esquema se versiona con migraciones de EF Core (`backend/Migrations`). Al arrancar, la API aplica las migraciones pendientes, así que no hace falta ningún paso manual para levantarla.
+
+Las bases creadas antes de incorporar migraciones (sin la tabla `__EFMigrationsHistory`) se marcan automáticamente con la migración base `EsquemaInicial` y conservan sus datos.
+
+Para crear una migración después de cambiar el modelo, usá la herramienta `dotnet-ef` local del repo (no requiere instalación global):
+
+```bash
+dotnet tool restore
+cd backend
+dotnet ef migrations add NombreDeLaMigracion
+```
+
 ---
 
 ## Frontend
