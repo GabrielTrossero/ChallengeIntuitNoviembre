@@ -34,6 +34,7 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
             DNI = dni ?? (++_ultimoDni).ToString(),
             Email = "afiliado@test.com",
             Telefono = "1100000000",
+            PlanId = context.Planes.Single(p => p.Nombre == Plan.NombrePorDefecto).Id,
             Bloqueado = bloqueado,
             createdAt = FechaAuditoria,
             isActive = activo
@@ -43,13 +44,14 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
         return afiliado;
     }
 
-    public Profesional AgregarProfesional()
+    public Profesional AgregarProfesional(string especialidad = "Clínica Médica")
     {
         using var context = CrearContexto();
         var profesional = new Profesional
         {
             NombreCompleto = "Profesional de prueba",
-            Especialidad = "Clínica Médica",
+            Especialidad = context.Especialidades.SingleOrDefault(e => e.Nombre == especialidad)
+                ?? new Especialidad { Nombre = especialidad },
             Sede = new Sede { Nombre = "Sede de prueba", Direccion = "Calle 123" }
         };
         context.Profesionales.Add(profesional);

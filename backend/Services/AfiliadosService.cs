@@ -19,13 +19,14 @@ public class AfiliadosService : IAfiliadosService
 
     public Task<List<Afiliado>> ListarAsync(bool incluirInactivos) =>
         _context.Afiliados
+            .Include(a => a.Plan)
             .Where(a => incluirInactivos || a.isActive)
             .ToListAsync();
 
     // A diferencia de ListarAsync, incluye dados de baja: se necesita para ver su historial.
     public async Task<Resultado<Afiliado>> ObtenerAsync(int id)
     {
-        var afiliado = await _context.Afiliados.FindAsync(id);
+        var afiliado = await BuscarConPlanAsync(id);
         if (afiliado == null) return Falla.NoEncontrado();
         return afiliado;
     }
@@ -40,12 +41,17 @@ public class AfiliadosService : IAfiliadosService
         var conflicto = await ValidarDniDisponibleAsync(dni, idExcluido: null);
         if (conflicto != null) return conflicto;
 
+        // La migración PlanesYCoberturas garantiza que exista: si falta, la base está inconsistente.
+        var plan = await _context.Planes.FirstOrDefaultAsync(p => p.Nombre == Plan.NombrePorDefecto)
+            ?? throw new InvalidOperationException($"No existe el plan \"{Plan.NombrePorDefecto}\" que se asigna a los afiliados nuevos.");
+
         var afiliado = new Afiliado
         {
             NombreCompleto = request.NombreCompleto?.Trim() ?? string.Empty,
             DNI = dni,
             Email = request.Email?.Trim() ?? string.Empty,
             Telefono = request.Telefono?.Trim() ?? string.Empty,
+            Plan = plan,
             createdAt = _reloj.GetUtcNow().UtcDateTime,
             isActive = true
         };
@@ -56,7 +62,7 @@ public class AfiliadosService : IAfiliadosService
 
     public async Task<Resultado<Afiliado>> ActualizarAsync(int id, AfiliadoRequest request)
     {
-        var existing = await _context.Afiliados.FindAsync(id);
+        var existing = await BuscarConPlanAsync(id);
         if (existing == null) return Falla.NoEncontrado();
 
         var errores = ValidarAfiliado(request);
@@ -105,7 +111,7 @@ public class AfiliadosService : IAfiliadosService
 
     public async Task<Resultado<Afiliado>> ReactivarAsync(int id)
     {
-        var afiliado = await _context.Afiliados.FindAsync(id);
+        var afiliado = await BuscarConPlanAsync(id);
         if (afiliado == null) return Falla.NoEncontrado();
 
         if (afiliado.isActive)
@@ -115,6 +121,11 @@ public class AfiliadosService : IAfiliadosService
         await _context.SaveChangesAsync();
         return afiliado;
     }
+
+    private Task<Afiliado?> BuscarConPlanAsync(int id) =>
+        _context.Afiliados
+            .Include(a => a.Plan)
+            .FirstOrDefaultAsync(a => a.Id == id);
 
     private static Dictionary<string, string> ValidarAfiliado(AfiliadoRequest request)
     {

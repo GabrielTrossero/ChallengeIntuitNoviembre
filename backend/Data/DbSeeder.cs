@@ -20,14 +20,25 @@ public static class DbSeeder
         db.Sedes.AddRange(sedes);
         db.SaveChanges();
 
+        // La migración PlanesYCoberturas ya crea "Nutrición" y "Plan Integral" con su cobertura:
+        // se reutilizan para no duplicarlos y se crean solo si faltan.
+        var clinicaMedica  = ObtenerOCrearEspecialidad(db, "Clínica Médica");
+        var pediatria      = ObtenerOCrearEspecialidad(db, "Pediatría");
+        var cardiologia    = ObtenerOCrearEspecialidad(db, "Cardiología");
+        var nutricion      = ObtenerOCrearEspecialidad(db, "Nutrición");
+        var traumatologia  = ObtenerOCrearEspecialidad(db, "Traumatología");
+        var planIntegral   = ObtenerOCrearPlan(db, Plan.NombrePorDefecto);
+        AsegurarCoberturaNutricion(db, planIntegral, nutricion);
+        db.SaveChanges();
+
         var profesionales = new[]
         {
-            new Profesional { NombreCompleto = "Dr. Alejandro Ríos",   Especialidad = "Clínica Médica", SedeId = sedes[0].Id },
-            new Profesional { NombreCompleto = "Dra. Valentina Mora",  Especialidad = "Pediatría",      SedeId = sedes[0].Id },
-            new Profesional { NombreCompleto = "Dr. Carlos Benítez",   Especialidad = "Cardiología",    SedeId = sedes[1].Id },
-            new Profesional { NombreCompleto = "Lic. Julieta Arana",   Especialidad = "Nutrición",      SedeId = sedes[1].Id },
-            new Profesional { NombreCompleto = "Lic. Tomás Ibarra",    Especialidad = "Nutrición",      SedeId = sedes[2].Id },
-            new Profesional { NombreCompleto = "Dr. Martín Gutiérrez", Especialidad = "Traumatología",  SedeId = sedes[2].Id }
+            new Profesional { NombreCompleto = "Dr. Alejandro Ríos",   EspecialidadId = clinicaMedica.Id, SedeId = sedes[0].Id },
+            new Profesional { NombreCompleto = "Dra. Valentina Mora",  EspecialidadId = pediatria.Id,     SedeId = sedes[0].Id },
+            new Profesional { NombreCompleto = "Dr. Carlos Benítez",   EspecialidadId = cardiologia.Id,   SedeId = sedes[1].Id },
+            new Profesional { NombreCompleto = "Lic. Julieta Arana",   EspecialidadId = nutricion.Id,     SedeId = sedes[1].Id },
+            new Profesional { NombreCompleto = "Lic. Tomás Ibarra",    EspecialidadId = nutricion.Id,     SedeId = sedes[2].Id },
+            new Profesional { NombreCompleto = "Dr. Martín Gutiérrez", EspecialidadId = traumatologia.Id, SedeId = sedes[2].Id }
         };
         db.Profesionales.AddRange(profesionales);
         db.SaveChanges();
@@ -40,7 +51,7 @@ public static class DbSeeder
         Afiliado A(string nombre, string dni, string email, string tel, int usadas, bool bloqueado, DateTime? fechaBloqueo, DateTime alta) =>
             new Afiliado
             {
-                NombreCompleto = nombre, DNI = dni, Email = email, Telefono = tel, Plan = "Plan Integral",
+                NombreCompleto = nombre, DNI = dni, Email = email, Telefono = tel, PlanId = planIntegral.Id,
                 ConsultasUsadas = usadas, Bloqueado = bloqueado, FechaBloqueo = fechaBloqueo,
                 createdAt = alta, isActive = true
             };
@@ -108,5 +119,43 @@ public static class DbSeeder
 
         db.Consultas.AddRange(consultas);
         db.SaveChanges();
+    }
+
+    private static Especialidad ObtenerOCrearEspecialidad(AppDbContext db, string nombre)
+    {
+        var especialidad = db.Especialidades.FirstOrDefault(e => e.Nombre == nombre);
+        if (especialidad != null) return especialidad;
+
+        especialidad = new Especialidad { Nombre = nombre };
+        db.Especialidades.Add(especialidad);
+        db.SaveChanges();
+        return especialidad;
+    }
+
+    private static Plan ObtenerOCrearPlan(AppDbContext db, string nombre)
+    {
+        var plan = db.Planes.FirstOrDefault(p => p.Nombre == nombre);
+        if (plan != null) return plan;
+
+        plan = new Plan { Nombre = nombre };
+        db.Planes.Add(plan);
+        db.SaveChanges();
+        return plan;
+    }
+
+    private static void AsegurarCoberturaNutricion(AppDbContext db, Plan plan, Especialidad nutricion)
+    {
+        if (db.Coberturas.Any(c => c.PlanId == plan.Id && c.EspecialidadId == nutricion.Id)) return;
+
+        db.Coberturas.Add(new Cobertura
+        {
+            PlanId = plan.Id,
+            EspecialidadId = nutricion.Id,
+            Limites =
+            {
+                new LimiteCobertura { Periodo = PeriodoLimite.Anual, Modalidad = ModalidadConsulta.Presencial, Cantidad = 6 },
+                new LimiteCobertura { Periodo = PeriodoLimite.Mensual, Modalidad = ModalidadConsulta.Presencial, Cantidad = 1 }
+            }
+        });
     }
 }
