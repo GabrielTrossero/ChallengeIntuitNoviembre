@@ -26,9 +26,6 @@ namespace ConsultasPlan.Migrations
                     b.Property<bool>("Bloqueado")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("ConsultasUsadas")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("DNI")
                         .IsRequired()
                         .HasColumnType("TEXT");

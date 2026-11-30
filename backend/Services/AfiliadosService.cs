@@ -10,18 +10,30 @@ public class AfiliadosService : IAfiliadosService
 {
     private readonly AppDbContext _context;
     private readonly TimeProvider _reloj;
+    private readonly ICupoService _cupo;
 
-    public AfiliadosService(AppDbContext context, TimeProvider reloj)
+    public AfiliadosService(AppDbContext context, TimeProvider reloj, ICupoService cupo)
     {
         _context = context;
         _reloj = reloj;
+        _cupo = cupo;
     }
 
-    public Task<List<Afiliado>> ListarAsync(bool incluirInactivos) =>
-        _context.Afiliados
+    // El cupo de todos los afiliados sale de una consulta agrupada, no de una por afiliado.
+    public async Task<List<AfiliadoListadoResponse>> ListarAsync(bool incluirInactivos)
+    {
+        var afiliados = await _context.Afiliados
             .Include(a => a.Plan)
             .Where(a => incluirInactivos || a.isActive)
             .ToListAsync();
+
+        var cupos = await _cupo.CalcularAsync(afiliados, _reloj.GetLocalNow().DateTime);
+
+        return afiliados
+            .Select(a => new AfiliadoListadoResponse(a.Id, a.NombreCompleto, a.DNI, a.Email, a.Telefono,
+                a.PlanId, a.Plan, a.Bloqueado, a.FechaBloqueo, a.createdAt, a.isActive, cupos[a.Id]))
+            .ToList();
+    }
 
     // A diferencia de ListarAsync, incluye dados de baja: se necesita para ver su historial.
     public async Task<Resultado<Afiliado>> ObtenerAsync(int id)

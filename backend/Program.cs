@@ -36,6 +36,7 @@ builder.Services.AddOptions<NegocioOptions>()
 builder.Services.AddSingleton<TimeProvider>(sp => new TimeProviderNegocio(
     TimeZoneInfo.FindSystemTimeZoneById(sp.GetRequiredService<IOptions<NegocioOptions>>().Value.ZonaHoraria)));
 
+builder.Services.AddScoped<ICupoService, CupoService>();
 builder.Services.AddScoped<IConsultasService, ConsultasService>();
 builder.Services.AddScoped<IAfiliadosService, AfiliadosService>();
 builder.Services.AddScoped<IProfesionalesService, ProfesionalesService>();

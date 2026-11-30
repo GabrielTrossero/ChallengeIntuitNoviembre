@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using ConsultasPlan.Data;
 using ConsultasPlan.Models;
 
@@ -22,8 +23,8 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
         InicializadorBaseDeDatos.Inicializar(context);
     }
 
-    public AppDbContext CrearContexto() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_conexion).Options);
+    public AppDbContext CrearContexto(params IInterceptor[] interceptores) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_conexion).AddInterceptors(interceptores).Options);
 
     public Afiliado AgregarAfiliado(string? dni = null, bool activo = true, bool bloqueado = false)
     {
@@ -59,7 +60,8 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
         return profesional;
     }
 
-    public Consulta AgregarConsulta(int afiliadoId, int profesionalId, DateTime fechaHora, EstadoConsulta estado)
+    public Consulta AgregarConsulta(int afiliadoId, int profesionalId, DateTime fechaHora, EstadoConsulta estado,
+        ModalidadConsulta modalidad = ModalidadConsulta.Presencial)
     {
         using var context = CrearContexto();
         var consulta = new Consulta
@@ -68,7 +70,7 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
             ProfesionalId = profesionalId,
             FechaHora = fechaHora,
             Estado = estado,
-            Modalidad = ModalidadConsulta.Presencial,
+            Modalidad = modalidad,
             FechaCreacion = FechaAuditoria,
             Motivo = "Prueba"
         };

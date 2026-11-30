@@ -14,7 +14,11 @@ public class AfiliadosServiceTests : IDisposable
 
     private DateTime Ahora => _reloj.GetLocalNow().DateTime;
 
-    private AfiliadosService CrearServicio() => new(_db.CrearContexto(), _reloj);
+    private AfiliadosService CrearServicio()
+    {
+        var context = _db.CrearContexto();
+        return new(context, _reloj, new CupoService(context, _reloj));
+    }
 
     private static AfiliadoRequest RequestValido(string dni = "40111222") => new()
     {

@@ -54,7 +54,8 @@ public class MigracionPlanesYCoberturasTests
         db.AgregarAfiliado(2, "30000002");
         db.AgregarConsulta(1, afiliadoId: 2, profesionalId: 1);
         db.AgregarConsulta(2, afiliadoId: 1, profesionalId: 2);
-        const string columnasAfiliado = "\"Id\", \"NombreCompleto\", \"DNI\", \"Email\", \"Telefono\", \"ConsultasUsadas\", " +
+        // Sin ConsultasUsadas: Inicializar aplica también EliminarConsultasUsadas, que la quita.
+        const string columnasAfiliado = "\"Id\", \"NombreCompleto\", \"DNI\", \"Email\", \"Telefono\", " +
                                         "\"Bloqueado\", \"FechaBloqueo\", \"createdAt\", \"isActive\"";
         var afiliadosAntes = db.Filas($"SELECT {columnasAfiliado} FROM \"Afiliados\" ORDER BY \"Id\"");
         var profesionalesAntes = db.Filas("SELECT \"Id\", \"NombreCompleto\", \"SedeId\" FROM \"Profesionales\" ORDER BY \"Id\"");

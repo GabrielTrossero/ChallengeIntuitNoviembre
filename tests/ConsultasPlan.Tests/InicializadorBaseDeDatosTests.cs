@@ -11,7 +11,8 @@ public class InicializadorBaseDeDatosTests : IDisposable
     private static readonly (string, string)[] HistorialCompleto =
     {
         (BaseEsquemaInicial.IdEsquemaInicial, ProductInfo.GetVersion()),
-        (BaseEsquemaInicial.IdPlanesYCoberturas, ProductInfo.GetVersion())
+        (BaseEsquemaInicial.IdPlanesYCoberturas, ProductInfo.GetVersion()),
+        (BaseEsquemaInicial.IdEliminarConsultasUsadas, ProductInfo.GetVersion())
     };
 
     private readonly SqliteConnection _conexion;
