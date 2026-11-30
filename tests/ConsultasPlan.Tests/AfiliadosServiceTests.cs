@@ -10,7 +10,7 @@ public class AfiliadosServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private AfiliadosService CrearServicio() => new(_db.CrearContexto());
+    private AfiliadosService CrearServicio() => new(_db.CrearContexto(), TimeProvider.System);
 
     private static AfiliadoRequest RequestValido(string dni = "40111222") => new()
     {

@@ -9,10 +9,12 @@ namespace ConsultasPlan.Services;
 public class AfiliadosService : IAfiliadosService
 {
     private readonly AppDbContext _context;
+    private readonly TimeProvider _reloj;
 
-    public AfiliadosService(AppDbContext context)
+    public AfiliadosService(AppDbContext context, TimeProvider reloj)
     {
         _context = context;
+        _reloj = reloj;
     }
 
     public Task<List<Afiliado>> ListarAsync(bool incluirInactivos) =>
@@ -44,7 +46,7 @@ public class AfiliadosService : IAfiliadosService
             DNI = dni,
             Email = request.Email?.Trim() ?? string.Empty,
             Telefono = request.Telefono?.Trim() ?? string.Empty,
-            createdAt = DateTime.UtcNow,
+            createdAt = _reloj.GetUtcNow().UtcDateTime,
             isActive = true
         };
         _context.Afiliados.Add(afiliado);
@@ -89,7 +91,7 @@ public class AfiliadosService : IAfiliadosService
             .Select(c => c.FechaHora)
             .ToListAsync();
 
-        var ahora = DateTime.Now;
+        var ahora = _reloj.GetLocalNow().DateTime;
         var futuras = fechasAbiertas.Count(f => f > ahora);
         var pasadas = fechasAbiertas.Count - futuras;
 

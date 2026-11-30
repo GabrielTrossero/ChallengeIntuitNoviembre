@@ -23,7 +23,8 @@ public class ConsultasServiceTests : IDisposable
     private ConsultasService CrearServicio(int horasMinimasCancelacion = 24) =>
         new(_db.CrearContexto(),
             Microsoft.Extensions.Options.Options.Create(
-                new ReglasConsultasOptions { HorasMinimasCancelacion = horasMinimasCancelacion }));
+                new ReglasConsultasOptions { HorasMinimasCancelacion = horasMinimasCancelacion }),
+            TimeProvider.System);
 
     private static DateTime EnDias(int dias) => DateTime.Today.AddDays(dias).AddHours(10);
 

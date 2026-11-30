@@ -4,11 +4,11 @@ namespace ConsultasPlan.Data;
 
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db)
+    public static void Seed(AppDbContext db, TimeProvider reloj)
     {
         if (db.Sedes.Any()) return;
 
-        var hoy = DateTime.Now;
+        var hoy = reloj.GetLocalNow().DateTime;
         var y = hoy.Year;
 
         var sedes = new[]
