@@ -15,6 +15,7 @@ builder.Services.AddOptions<ReglasConsultasOptions>()
         $"{ReglasConsultasOptions.Seccion}:HorasMinimasCancelacion debe estar configurado y ser mayor a 0.")
     .ValidateOnStart();
 
+builder.Services.AddScoped<IConsultasService, ConsultasService>();
 builder.Services.AddScoped<IAfiliadosService, AfiliadosService>();
 builder.Services.AddScoped<IProfesionalesService, ProfesionalesService>();
 builder.Services.AddScoped<ISedesService, SedesService>();
