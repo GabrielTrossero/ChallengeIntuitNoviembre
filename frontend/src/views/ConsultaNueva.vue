@@ -35,7 +35,7 @@
         >
           <option value="">Seleccioná un profesional</option>
           <option v-for="p in profesionales" :key="p.id" :value="p.id">
-            {{ p.nombreCompleto }} — {{ p.especialidad }}
+            {{ p.nombreCompleto }} — {{ p.especialidad?.nombre }}
           </option>
         </select>
         <p v-if="errores.profesionalId" id="error-profesionalId" class="error-campo">{{ errores.profesionalId }}</p>
