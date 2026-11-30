@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
+using ConsultasPlan.Dtos;
 using ConsultasPlan.Models;
 
 namespace ConsultasPlan.Controllers;
@@ -41,34 +42,49 @@ public class AfiliadosController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Afiliado afiliado)
+    public async Task<IActionResult> Create([FromBody] AfiliadoRequest request)
     {
-        afiliado.DNI = afiliado.DNI.Trim();
+        var errores = ValidarAfiliado(request);
+        if (errores.Count > 0)
+            return BadRequest(new { mensaje = string.Join(" ", errores.Values), errores });
 
-        var conflicto = await ValidarDniDisponibleAsync(afiliado.DNI, idExcluido: null);
+        var dni = request.Dni?.Trim() ?? string.Empty;
+
+        var conflicto = await ValidarDniDisponibleAsync(dni, idExcluido: null);
         if (conflicto != null) return conflicto;
 
-        afiliado.createdAt = DateTime.UtcNow;
-        afiliado.isActive = true;
+        var afiliado = new Afiliado
+        {
+            NombreCompleto = request.NombreCompleto?.Trim() ?? string.Empty,
+            DNI = dni,
+            Email = request.Email?.Trim() ?? string.Empty,
+            Telefono = request.Telefono?.Trim() ?? string.Empty,
+            createdAt = DateTime.UtcNow,
+            isActive = true
+        };
         _context.Afiliados.Add(afiliado);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = afiliado.Id }, afiliado);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromBody] Afiliado afiliado)
+    public async Task<IActionResult> Update(int id, [FromBody] AfiliadoRequest request)
     {
         var existing = await _context.Afiliados.FindAsync(id);
         if (existing == null) return NotFound();
 
-        var dni = afiliado.DNI.Trim();
+        var errores = ValidarAfiliado(request);
+        if (errores.Count > 0)
+            return BadRequest(new { mensaje = string.Join(" ", errores.Values), errores });
+
+        var dni = request.Dni?.Trim() ?? string.Empty;
         var conflicto = await ValidarDniDisponibleAsync(dni, idExcluido: id);
         if (conflicto != null) return conflicto;
 
-        existing.NombreCompleto = afiliado.NombreCompleto;
+        existing.NombreCompleto = request.NombreCompleto?.Trim() ?? string.Empty;
         existing.DNI = dni;
-        existing.Email = afiliado.Email;
-        existing.Telefono = afiliado.Telefono;
+        existing.Email = request.Email?.Trim() ?? string.Empty;
+        existing.Telefono = request.Telefono?.Trim() ?? string.Empty;
 
         await _context.SaveChangesAsync();
         return Ok(existing);
@@ -122,6 +138,25 @@ public class AfiliadosController : ControllerBase
         afiliado.isActive = true;
         await _context.SaveChangesAsync();
         return Ok(afiliado);
+    }
+
+    private static Dictionary<string, string> ValidarAfiliado(AfiliadoRequest request)
+    {
+        var errores = new Dictionary<string, string>();
+
+        if (string.IsNullOrWhiteSpace(request.NombreCompleto))
+            errores["nombreCompleto"] = "El nombre completo es obligatorio.";
+
+        if (string.IsNullOrWhiteSpace(request.Dni))
+            errores["dni"] = "El DNI es obligatorio.";
+
+        if (string.IsNullOrWhiteSpace(request.Email))
+            errores["email"] = "El email es obligatorio.";
+
+        if (string.IsNullOrWhiteSpace(request.Telefono))
+            errores["telefono"] = "El teléfono es obligatorio.";
+
+        return errores;
     }
 
     private static string MensajeConsultasSinCerrar(int futuras, int pasadas)
