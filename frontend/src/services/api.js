@@ -11,11 +11,12 @@ export const consultasApi = {
 }
 
 export const afiliadosApi = {
-  getAll:  ()          => http.get('/afiliados'),
+  getAll:  (incluirInactivos = false) => http.get('/afiliados', { params: incluirInactivos ? { incluirInactivos } : {} }),
   getById: (id)        => http.get(`/afiliados/${id}`),
   create:  (data)      => http.post('/afiliados', data),
   update:  (id, data)  => http.put(`/afiliados/${id}`, data),
-  delete:  (id)        => http.delete(`/afiliados/${id}`)
+  darDeBaja: (id)      => http.delete(`/afiliados/${id}`),
+  reactivar: (id)      => http.post(`/afiliados/${id}/reactivar`)
 }
 
 export const profesionalesApi = {
