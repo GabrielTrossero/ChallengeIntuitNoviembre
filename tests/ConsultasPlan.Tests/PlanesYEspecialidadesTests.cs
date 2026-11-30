@@ -32,6 +32,12 @@ public class PlanesYEspecialidadesTests : IDisposable
             new CupoService(context, _reloj));
     }
 
+    private AfiliadosService CrearServicioAfiliados()
+    {
+        var context = _db.CrearContexto();
+        return new(context, _reloj, new CupoService(context, _reloj));
+    }
+
     private static JsonObject ComoJson(object valor) =>
         JsonSerializer.SerializeToNode(valor, OpcionesApi)!.AsObject();
 
@@ -95,7 +101,7 @@ public class PlanesYEspecialidadesTests : IDisposable
     [Fact]
     public async Task Afiliados_AltaRecibeElPlanIntegralYLoDevuelveComoObjeto()
     {
-        var resultado = await new AfiliadosService(_db.CrearContexto(), _reloj).CrearAsync(new AfiliadoRequest
+        var resultado = await CrearServicioAfiliados().CrearAsync(new AfiliadoRequest
         {
             NombreCompleto = "Ana Prueba",
             Dni = "40111222",
@@ -111,7 +117,7 @@ public class PlanesYEspecialidadesTests : IDisposable
     public async Task Afiliados_ListarYObtener_DevuelvenElPlanComoObjeto()
     {
         var afiliado = _db.AgregarAfiliado();
-        var servicio = new AfiliadosService(_db.CrearContexto(), _reloj);
+        var servicio = CrearServicioAfiliados();
 
         var listado = await servicio.ListarAsync(incluirInactivos: false);
         var obtenido = await servicio.ObtenerAsync(afiliado.Id);

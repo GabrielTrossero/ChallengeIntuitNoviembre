@@ -19,6 +19,9 @@ public sealed class BaseEsquemaInicial : IDisposable
     public static readonly string IdPlanesYCoberturas =
         typeof(PlanesYCoberturas).GetCustomAttribute<MigrationAttribute>()!.Id;
 
+    public static readonly string IdEliminarConsultasUsadas =
+        typeof(EliminarConsultasUsadas).GetCustomAttribute<MigrationAttribute>()!.Id;
+
     public SqliteConnection Conexion { get; }
 
     public BaseEsquemaInicial()

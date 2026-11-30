@@ -9,7 +9,6 @@ public class Afiliado
     public string Telefono { get; set; } = string.Empty;
     public int PlanId { get; set; }
     public Plan? Plan { get; set; }
-    public int ConsultasUsadas { get; set; }
     public bool Bloqueado { get; set; }
     public DateTime? FechaBloqueo { get; set; }
     public DateTime createdAt { get; set; }

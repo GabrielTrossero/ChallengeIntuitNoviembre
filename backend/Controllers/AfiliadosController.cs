@@ -10,10 +10,12 @@ namespace ConsultasPlan.Controllers;
 public class AfiliadosController : ControllerBase
 {
     private readonly IAfiliadosService _afiliados;
+    private readonly ICupoService _cupo;
 
-    public AfiliadosController(IAfiliadosService afiliados)
+    public AfiliadosController(IAfiliadosService afiliados, ICupoService cupo)
     {
         _afiliados = afiliados;
+        _cupo = cupo;
     }
 
     [HttpGet]
@@ -23,6 +25,11 @@ public class AfiliadosController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id) =>
         this.ARespuesta(await _afiliados.ObtenerAsync(id));
+
+    // Sin fecha, el cupo es el de hoy en hora del negocio.
+    [HttpGet("{id}/cupos")]
+    public async Task<IActionResult> GetCupos(int id, [FromQuery] DateTime? fecha) =>
+        this.ARespuesta(await _cupo.ConsultarAsync(id, fecha));
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] AfiliadoRequest request) =>
