@@ -44,6 +44,10 @@ public class AfiliadosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] AfiliadoRequest request)
     {
+        var errores = ValidarAfiliado(request);
+        if (errores.Count > 0)
+            return BadRequest(new { mensaje = string.Join(" ", errores.Values), errores });
+
         var dni = request.Dni?.Trim() ?? string.Empty;
 
         var conflicto = await ValidarDniDisponibleAsync(dni, idExcluido: null);
@@ -68,6 +72,10 @@ public class AfiliadosController : ControllerBase
     {
         var existing = await _context.Afiliados.FindAsync(id);
         if (existing == null) return NotFound();
+
+        var errores = ValidarAfiliado(request);
+        if (errores.Count > 0)
+            return BadRequest(new { mensaje = string.Join(" ", errores.Values), errores });
 
         var dni = request.Dni?.Trim() ?? string.Empty;
         var conflicto = await ValidarDniDisponibleAsync(dni, idExcluido: id);
@@ -130,6 +138,25 @@ public class AfiliadosController : ControllerBase
         afiliado.isActive = true;
         await _context.SaveChangesAsync();
         return Ok(afiliado);
+    }
+
+    private static Dictionary<string, string> ValidarAfiliado(AfiliadoRequest request)
+    {
+        var errores = new Dictionary<string, string>();
+
+        if (string.IsNullOrWhiteSpace(request.NombreCompleto))
+            errores["nombreCompleto"] = "El nombre completo es obligatorio.";
+
+        if (string.IsNullOrWhiteSpace(request.Dni))
+            errores["dni"] = "El DNI es obligatorio.";
+
+        if (string.IsNullOrWhiteSpace(request.Email))
+            errores["email"] = "El email es obligatorio.";
+
+        if (string.IsNullOrWhiteSpace(request.Telefono))
+            errores["telefono"] = "El teléfono es obligatorio.";
+
+        return errores;
     }
 
     private static string MensajeConsultasSinCerrar(int futuras, int pasadas)
