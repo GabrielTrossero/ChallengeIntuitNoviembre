@@ -5,10 +5,25 @@ backend/*.db
 backend/*.db-shm
 backend/*.db-wal
 
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
 # Node
 frontend/node_modules/
 frontend/dist/
 
+# Env
+.env
+.env.*
+
 # OS
 .DS_Store
 Thumbs.db
+
+# Tests
+tests/*/bin/
+tests/*/obj/

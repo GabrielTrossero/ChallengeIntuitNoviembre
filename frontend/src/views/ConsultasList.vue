@@ -20,7 +20,7 @@
           <td>{{ consulta.id }}</td>
           <td>{{ consulta.afiliado?.nombreCompleto }}</td>
           <td>{{ consulta.profesional?.nombreCompleto }}</td>
-          <td>{{ consulta.profesional?.especialidad }}</td>
+          <td>{{ consulta.profesional?.especialidad?.nombre }}</td>
           <td>{{ formatFecha(consulta.fechaHora) }}</td>
           <td>{{ consulta.modalidad }}</td>
           <td>
@@ -29,7 +29,8 @@
           <td>{{ consulta.motivo }}</td>
           <td>
             <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
-            <button class="btn-danger" style="margin-left: 8px" @click="cancelar(consulta.id)">Cancelar</button>
+            <button v-if="consulta.transicionesPermitidas?.includes('Cancelado')"
+                    class="btn-danger" style="margin-left: 8px" @click="cancelar(consulta.id)">Cancelar</button>
           </td>
         </tr>
       </tbody>
@@ -40,6 +41,7 @@
 
 <script>
 import { consultasApi } from '../services/api'
+import { notificar } from '../services/notificaciones'
 
 export default {
   name: 'ConsultasList',
@@ -49,19 +51,17 @@ export default {
     }
   },
   async mounted() {
-    try {
-      const res = await consultasApi.getAll()
-      this.consultas = res.data
-    } catch {
-      alert('Error al procesar la solicitud')
-    }
+    const res = await consultasApi.getAll()
+    this.consultas = res.data
   },
   methods: {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
     async cancelar(id) {
-      await consultasApi.cancelar(id)
+      const res = await consultasApi.cancelar(id)
+      this.consultas = this.consultas.map(c => (c.id === id ? res.data : c))
+      notificar.exito(`Consulta #${id} cancelada.`)
     }
   }
 }

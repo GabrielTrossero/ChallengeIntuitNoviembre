@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace ConsultasPlan.Models;
 
 public class Consulta
@@ -12,4 +14,9 @@ public class Consulta
     public ModalidadConsulta Modalidad { get; set; }
     public DateTime FechaCreacion { get; set; }
     public string Motivo { get; set; } = string.Empty;
+
+    // Se expone para que el frontend muestre solo las acciones válidas sin duplicar las reglas.
+    [NotMapped]
+    public IReadOnlyList<EstadoConsulta> TransicionesPermitidas =>
+        TransicionesEstadoConsulta.Siguientes(Estado);
 }

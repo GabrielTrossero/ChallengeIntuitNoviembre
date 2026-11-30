@@ -4,11 +4,11 @@ namespace ConsultasPlan.Data;
 
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db)
+    public static void Seed(AppDbContext db, TimeProvider reloj)
     {
         if (db.Sedes.Any()) return;
 
-        var hoy = DateTime.Now;
+        var hoy = reloj.GetLocalNow().DateTime;
         var y = hoy.Year;
 
         var sedes = new[]
@@ -20,14 +20,25 @@ public static class DbSeeder
         db.Sedes.AddRange(sedes);
         db.SaveChanges();
 
+        // La migración PlanesYCoberturas ya crea "Nutrición" y "Plan Integral" con su cobertura:
+        // se reutilizan para no duplicarlos y se crean solo si faltan.
+        var clinicaMedica  = ObtenerOCrearEspecialidad(db, "Clínica Médica");
+        var pediatria      = ObtenerOCrearEspecialidad(db, "Pediatría");
+        var cardiologia    = ObtenerOCrearEspecialidad(db, "Cardiología");
+        var nutricion      = ObtenerOCrearEspecialidad(db, "Nutrición");
+        var traumatologia  = ObtenerOCrearEspecialidad(db, "Traumatología");
+        var planIntegral   = ObtenerOCrearPlan(db, Plan.NombrePorDefecto);
+        AsegurarCoberturaNutricion(db, planIntegral, nutricion);
+        db.SaveChanges();
+
         var profesionales = new[]
         {
-            new Profesional { NombreCompleto = "Dr. Alejandro Ríos",   Especialidad = "Clínica Médica", SedeId = sedes[0].Id },
-            new Profesional { NombreCompleto = "Dra. Valentina Mora",  Especialidad = "Pediatría",      SedeId = sedes[0].Id },
-            new Profesional { NombreCompleto = "Dr. Carlos Benítez",   Especialidad = "Cardiología",    SedeId = sedes[1].Id },
-            new Profesional { NombreCompleto = "Lic. Julieta Arana",   Especialidad = "Nutrición",      SedeId = sedes[1].Id },
-            new Profesional { NombreCompleto = "Lic. Tomás Ibarra",    Especialidad = "Nutrición",      SedeId = sedes[2].Id },
-            new Profesional { NombreCompleto = "Dr. Martín Gutiérrez", Especialidad = "Traumatología",  SedeId = sedes[2].Id }
+            new Profesional { NombreCompleto = "Dr. Alejandro Ríos",   EspecialidadId = clinicaMedica.Id, SedeId = sedes[0].Id },
+            new Profesional { NombreCompleto = "Dra. Valentina Mora",  EspecialidadId = pediatria.Id,     SedeId = sedes[0].Id },
+            new Profesional { NombreCompleto = "Dr. Carlos Benítez",   EspecialidadId = cardiologia.Id,   SedeId = sedes[1].Id },
+            new Profesional { NombreCompleto = "Lic. Julieta Arana",   EspecialidadId = nutricion.Id,     SedeId = sedes[1].Id },
+            new Profesional { NombreCompleto = "Lic. Tomás Ibarra",    EspecialidadId = nutricion.Id,     SedeId = sedes[2].Id },
+            new Profesional { NombreCompleto = "Dr. Martín Gutiérrez", EspecialidadId = traumatologia.Id, SedeId = sedes[2].Id }
         };
         db.Profesionales.AddRange(profesionales);
         db.SaveChanges();
@@ -37,24 +48,24 @@ public static class DbSeeder
         var nutri1  = profesionales[3];
         var nutri2  = profesionales[4];
 
-        Afiliado A(string nombre, string dni, string email, string tel, int usadas, bool bloqueado, DateTime? fechaBloqueo, DateTime alta) =>
+        Afiliado A(string nombre, string dni, string email, string tel, bool bloqueado, DateTime? fechaBloqueo, DateTime alta) =>
             new Afiliado
             {
-                NombreCompleto = nombre, DNI = dni, Email = email, Telefono = tel, Plan = "Plan Integral",
-                ConsultasUsadas = usadas, Bloqueado = bloqueado, FechaBloqueo = fechaBloqueo,
+                NombreCompleto = nombre, DNI = dni, Email = email, Telefono = tel, PlanId = planIntegral.Id,
+                Bloqueado = bloqueado, FechaBloqueo = fechaBloqueo,
                 createdAt = alta, isActive = true
             };
 
         var afiliados = new[]
         {
-            A("Gonzalo Herrera",   "28445123", "gonzalo.herrera@gmail.com", "1145678901", 0, false, null, new DateTime(y - 1, 11, 4)),
-            A("Mariana López",     "31202456", "mariana.lopez@hotmail.com", "1167891234", 5, false, null, new DateTime(y - 1, 12, 14)),
-            A("Roberto Quintana",  "25789012", "roberto.q@gmail.com",       "1156789012", 6, false, null, new DateTime(y - 1, 12, 23)),
-            A("Sofía Vargas",      "35123789", "sofia.vargas@yahoo.com",    "1178901234", 1, false, null, new DateTime(y - 1, 12, 30)),
-            A("Diego Fernández",   "29876543", "diegofernandez@gmail.com",  "1134567890", 1, false, null, new DateTime(y - 1, 10, 25)),
-            A("Laura Giménez",     "33456789", "lauragimenez@gmail.com",    "1189012345", 0, false, null, new DateTime(y, 1, 4)),
-            A("Facundo Sosa",      "27345678", "facundo.sosa@outlook.com",  "1112345678", 0, true,  new DateTime(y, 4, 19), new DateTime(y - 1, 10, 27)),
-            A("Carolina Méndez",   "36901234", "carolina.mendez@gmail.com", "1190123456", 1, false, null, new DateTime(y - 2, 3, 14))
+            A("Gonzalo Herrera",   "28445123", "gonzalo.herrera@gmail.com", "1145678901", false, null, new DateTime(y - 1, 11, 4)),
+            A("Mariana López",     "31202456", "mariana.lopez@hotmail.com", "1167891234", false, null, new DateTime(y - 1, 12, 14)),
+            A("Roberto Quintana",  "25789012", "roberto.q@gmail.com",       "1156789012", false, null, new DateTime(y - 1, 12, 23)),
+            A("Sofía Vargas",      "35123789", "sofia.vargas@yahoo.com",    "1178901234", false, null, new DateTime(y - 1, 12, 30)),
+            A("Diego Fernández",   "29876543", "diegofernandez@gmail.com",  "1134567890", false, null, new DateTime(y - 1, 10, 25)),
+            A("Laura Giménez",     "33456789", "lauragimenez@gmail.com",    "1189012345", false, null, new DateTime(y, 1, 4)),
+            A("Facundo Sosa",      "27345678", "facundo.sosa@outlook.com",  "1112345678", true,  new DateTime(y, 4, 19), new DateTime(y - 1, 10, 27)),
+            A("Carolina Méndez",   "36901234", "carolina.mendez@gmail.com", "1190123456", false, null, new DateTime(y - 2, 3, 14))
         };
         db.Afiliados.AddRange(afiliados);
         db.SaveChanges();
@@ -108,5 +119,43 @@ public static class DbSeeder
 
         db.Consultas.AddRange(consultas);
         db.SaveChanges();
+    }
+
+    private static Especialidad ObtenerOCrearEspecialidad(AppDbContext db, string nombre)
+    {
+        var especialidad = db.Especialidades.FirstOrDefault(e => e.Nombre == nombre);
+        if (especialidad != null) return especialidad;
+
+        especialidad = new Especialidad { Nombre = nombre };
+        db.Especialidades.Add(especialidad);
+        db.SaveChanges();
+        return especialidad;
+    }
+
+    private static Plan ObtenerOCrearPlan(AppDbContext db, string nombre)
+    {
+        var plan = db.Planes.FirstOrDefault(p => p.Nombre == nombre);
+        if (plan != null) return plan;
+
+        plan = new Plan { Nombre = nombre };
+        db.Planes.Add(plan);
+        db.SaveChanges();
+        return plan;
+    }
+
+    private static void AsegurarCoberturaNutricion(AppDbContext db, Plan plan, Especialidad nutricion)
+    {
+        if (db.Coberturas.Any(c => c.PlanId == plan.Id && c.EspecialidadId == nutricion.Id)) return;
+
+        db.Coberturas.Add(new Cobertura
+        {
+            PlanId = plan.Id,
+            EspecialidadId = nutricion.Id,
+            Limites =
+            {
+                new LimiteCobertura { Periodo = PeriodoLimite.Anual, Modalidad = ModalidadConsulta.Presencial, Cantidad = 6 },
+                new LimiteCobertura { Periodo = PeriodoLimite.Mensual, Modalidad = ModalidadConsulta.Presencial, Cantidad = 1 }
+            }
+        });
     }
 }

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ConsultasPlan.Data;
-using ConsultasPlan.Models;
+using ConsultasPlan.Dtos;
+using ConsultasPlan.Helpers;
+using ConsultasPlan.Services.Interfaces;
 
 namespace ConsultasPlan.Controllers;
 
@@ -9,61 +9,42 @@ namespace ConsultasPlan.Controllers;
 [Route("[controller]")]
 public class AfiliadosController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly IAfiliadosService _afiliados;
+    private readonly ICupoService _cupo;
 
-    public AfiliadosController(AppDbContext context)
+    public AfiliadosController(IAfiliadosService afiliados, ICupoService cupo)
     {
-        _context = context;
+        _afiliados = afiliados;
+        _cupo = cupo;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
-    {
-        var afiliados = await _context.Afiliados.ToListAsync();
-        return Ok(afiliados);
-    }
+    public async Task<IActionResult> GetAll([FromQuery] bool incluirInactivos = false) =>
+        Ok(await _afiliados.ListarAsync(incluirInactivos));
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var afiliado = await _context.Afiliados.FindAsync(id);
-        if (afiliado == null) return NotFound();
-        return Ok(afiliado);
-    }
+    public async Task<IActionResult> GetById(int id) =>
+        this.ARespuesta(await _afiliados.ObtenerAsync(id));
+
+    // Sin fecha, el cupo es el de hoy en hora del negocio.
+    [HttpGet("{id}/cupos")]
+    public async Task<IActionResult> GetCupos(int id, [FromQuery] DateTime? fecha) =>
+        this.ARespuesta(await _cupo.ConsultarAsync(id, fecha));
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Afiliado afiliado)
-    {
-        afiliado.createdAt = DateTime.UtcNow;
-        afiliado.isActive = true;
-        _context.Afiliados.Add(afiliado);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetById), new { id = afiliado.Id }, afiliado);
-    }
+    public async Task<IActionResult> Create([FromBody] AfiliadoRequest request) =>
+        this.ARespuesta(await _afiliados.CrearAsync(request),
+            afiliado => CreatedAtAction(nameof(GetById), new { id = afiliado.Id }, afiliado));
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromBody] Afiliado afiliado)
-    {
-        var existing = await _context.Afiliados.FindAsync(id);
-        if (existing == null) return NotFound();
-
-        existing.NombreCompleto = afiliado.Nombre;
-        existing.DNI = afiliado.DNI;
-        existing.Email = afiliado.Email;
-        existing.Telefono = afiliado.Telefono;
-
-        await _context.SaveChangesAsync();
-        return Ok(existing);
-    }
+    public async Task<IActionResult> Update(int id, [FromBody] AfiliadoRequest request) =>
+        this.ARespuesta(await _afiliados.ActualizarAsync(id, request));
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var afiliado = await _context.Afiliados.FindAsync(id);
-        if (afiliado == null) return NotFound();
+    public async Task<IActionResult> Delete(int id) =>
+        this.ARespuesta(await _afiliados.DarDeBajaAsync(id), NoContent);
 
-        _context.Afiliados.Remove(afiliado);
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+    [HttpPost("{id}/reactivar")]
+    public async Task<IActionResult> Reactivar(int id) =>
+        this.ARespuesta(await _afiliados.ReactivarAsync(id));
 }

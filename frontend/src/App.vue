@@ -11,12 +11,16 @@
     <main class="main-content">
       <router-view />
     </main>
+    <Notificaciones />
   </div>
 </template>
 
 <script>
+import Notificaciones from './components/Notificaciones.vue'
+
 export default {
-  name: 'App'
+  name: 'App',
+  components: { Notificaciones }
 }
 </script>
 
@@ -102,6 +106,27 @@ button:hover { background: #1558b0; }
   border: 1px solid #ccc;
   border-radius: 4px;
   font-size: 14px;
+}
+.form-group input.invalido,
+.form-group select.invalido {
+  border-color: #d32f2f;
+  background: #fff8f8;
+}
+.form-group input.invalido:focus,
+.form-group select.invalido:focus {
+  outline: 2px solid rgba(211, 47, 47, .25);
+}
+.error-campo {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #d32f2f;
+}
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.requerido {
+  color: #d32f2f;
 }
 .card {
   background: #fff;

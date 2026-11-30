@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ConsultasPlan.Data;
+using ConsultasPlan.Services.Interfaces;
 
 namespace ConsultasPlan.Controllers;
 
@@ -8,17 +7,13 @@ namespace ConsultasPlan.Controllers;
 [Route("[controller]")]
 public class SedesController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly ISedesService _sedes;
 
-    public SedesController(AppDbContext context)
+    public SedesController(ISedesService sedes)
     {
-        _context = context;
+        _sedes = sedes;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
-    {
-        var sedes = await _context.Sedes.ToListAsync();
-        return Ok(sedes);
-    }
+    public async Task<IActionResult> GetAll() => Ok(await _sedes.ListarAsync());
 }
