@@ -1,0 +1,78 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using ConsultasPlan.Data;
+using ConsultasPlan.Models;
+
+namespace ConsultasPlan.Tests;
+
+// SQLite en memoria en lugar del proveedor InMemory de EF: valida restricciones y
+// traduce las consultas a SQL igual que en producción. La base vive mientras la
+// conexión esté abierta, por eso todos los contextos comparten la misma.
+public sealed class BaseDeDatosEnMemoria : IDisposable
+{
+    private readonly SqliteConnection _conexion;
+    private int _ultimoDni = 30000000;
+
+    public BaseDeDatosEnMemoria()
+    {
+        _conexion = new SqliteConnection("DataSource=:memory:");
+        _conexion.Open();
+        using var context = CrearContexto();
+        context.Database.EnsureCreated();
+    }
+
+    public AppDbContext CrearContexto() =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_conexion).Options);
+
+    public Afiliado AgregarAfiliado(string? dni = null, bool activo = true, bool bloqueado = false)
+    {
+        using var context = CrearContexto();
+        var afiliado = new Afiliado
+        {
+            NombreCompleto = "Afiliado de prueba",
+            DNI = dni ?? (++_ultimoDni).ToString(),
+            Email = "afiliado@test.com",
+            Telefono = "1100000000",
+            Bloqueado = bloqueado,
+            createdAt = DateTime.UtcNow,
+            isActive = activo
+        };
+        context.Afiliados.Add(afiliado);
+        context.SaveChanges();
+        return afiliado;
+    }
+
+    public Profesional AgregarProfesional()
+    {
+        using var context = CrearContexto();
+        var profesional = new Profesional
+        {
+            NombreCompleto = "Profesional de prueba",
+            Especialidad = "Clínica Médica",
+            Sede = new Sede { Nombre = "Sede de prueba", Direccion = "Calle 123" }
+        };
+        context.Profesionales.Add(profesional);
+        context.SaveChanges();
+        return profesional;
+    }
+
+    public Consulta AgregarConsulta(int afiliadoId, int profesionalId, DateTime fechaHora, EstadoConsulta estado)
+    {
+        using var context = CrearContexto();
+        var consulta = new Consulta
+        {
+            AfiliadoId = afiliadoId,
+            ProfesionalId = profesionalId,
+            FechaHora = fechaHora,
+            Estado = estado,
+            Modalidad = ModalidadConsulta.Presencial,
+            FechaCreacion = DateTime.UtcNow,
+            Motivo = "Prueba"
+        };
+        context.Consultas.Add(consulta);
+        context.SaveChanges();
+        return consulta;
+    }
+
+    public void Dispose() => _conexion.Dispose();
+}

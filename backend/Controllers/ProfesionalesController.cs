@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ConsultasPlan.Data;
+using ConsultasPlan.Services.Interfaces;
 
 namespace ConsultasPlan.Controllers;
 
@@ -8,17 +7,13 @@ namespace ConsultasPlan.Controllers;
 [Route("[controller]")]
 public class ProfesionalesController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly IProfesionalesService _profesionales;
 
-    public ProfesionalesController(AppDbContext context)
+    public ProfesionalesController(IProfesionalesService profesionales)
     {
-        _context = context;
+        _profesionales = profesionales;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
-    {
-        var profesionales = await _context.Profesionales.Include(p => p.Sede).ToListAsync();
-        return Ok(profesionales);
-    }
+    public async Task<IActionResult> GetAll() => Ok(await _profesionales.ListarAsync());
 }

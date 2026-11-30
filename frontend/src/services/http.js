@@ -32,14 +32,19 @@ export function clasificarError(error) {
 
   const { status, data } = respuesta
 
+  // Va antes que data.mensaje: en un 500 el backend también manda mensaje (con el
+  // código para soporte), pero el error es del servidor, no una regla de negocio.
+  if (status >= 500) {
+    return {
+      tipo: TipoError.SERVIDOR,
+      mensaje: data?.mensaje ?? 'Ocurrió un error en el servidor. Intentá nuevamente más tarde.'
+    }
+  }
   if (data?.mensaje) {
     return { tipo: TipoError.NEGOCIO, mensaje: data.mensaje }
   }
   if (status === 404) {
     return { tipo: TipoError.NO_ENCONTRADO, mensaje: 'No se encontró el recurso solicitado.' }
-  }
-  if (status >= 500) {
-    return { tipo: TipoError.SERVIDOR, mensaje: 'Ocurrió un error en el servidor. Intentá nuevamente más tarde.' }
   }
   if (status >= 400 && data?.errors) {
     // Validación automática de ASP.NET (ProblemDetails con "errors")
