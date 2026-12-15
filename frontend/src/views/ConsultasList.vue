@@ -29,7 +29,7 @@
           <td>{{ consulta.motivo }}</td>
           <td>
             <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
-            <button v-if="consulta.transicionesPermitidas?.includes('Cancelado')"
+            <button v-if="consulta.accionesDisponibles?.includes('Cancelado')"
                     class="btn-danger" style="margin-left: 8px" @click="cancelar(consulta.id)">Cancelar</button>
           </td>
         </tr>
