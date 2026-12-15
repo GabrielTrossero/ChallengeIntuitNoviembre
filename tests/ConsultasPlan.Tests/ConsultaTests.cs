@@ -9,10 +9,10 @@ public class ConsultaTests
     private const int HorasMinimas = 24;
     private static readonly DateTime Ahora = new(2026, 6, 15, 12, 0, 0);
 
-    private static Consulta NuevaConsulta(DateTime fechaHora) => new() { FechaHora = fechaHora };
+    internal static Consulta NuevaConsulta(DateTime fechaHora) => new() { FechaHora = fechaHora };
 
     // Llega a cada estado por los métodos de la entidad, con un "ahora" en el que la acción es válida.
-    private static Consulta ConsultaEn(EstadoConsulta estado, DateTime fechaHora)
+    internal static Consulta ConsultaEn(EstadoConsulta estado, DateTime fechaHora)
     {
         var consulta = NuevaConsulta(fechaHora);
         var antes = fechaHora.AddDays(-2);
@@ -31,7 +31,7 @@ public class ConsultaTests
         return consulta;
     }
 
-    private static Resultado Ejecutar(Consulta consulta, EstadoConsulta destino, DateTime ahora) => destino switch
+    internal static Resultado Ejecutar(Consulta consulta, EstadoConsulta destino, DateTime ahora) => destino switch
     {
         EstadoConsulta.Confirmado => consulta.Confirmar(ahora),
         EstadoConsulta.Cancelado => consulta.Cancelar(ahora, HorasMinimas),

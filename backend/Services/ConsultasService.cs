@@ -24,17 +24,24 @@ public class ConsultasService : IConsultasService
         _cupo = cupo;
     }
 
-    public Task<List<Consulta>> ListarAsync() =>
-        _context.Consultas
+    public async Task<List<Consulta>> ListarAsync()
+    {
+        var consultas = await _context.Consultas
             .Include(c => c.Afiliado).ThenInclude(a => a!.Plan)
             .Include(c => c.Profesional).ThenInclude(p => p!.Especialidad)
             .ToListAsync();
+
+        var ahora = AhoraNegocio();
+        foreach (var consulta in consultas)
+            consulta.CalcularAccionesDisponibles(ahora, _reglas.HorasMinimasCancelacion);
+        return consultas;
+    }
 
     public async Task<Resultado<Consulta>> ObtenerAsync(int id)
     {
         var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return Falla.NoEncontrado();
-        return consulta;
+        return ConAccionesDisponibles(consulta);
     }
 
     public async Task<Resultado<Consulta>> CrearAsync(CrearConsultaRequest request)
@@ -85,7 +92,7 @@ public class ConsultasService : IConsultasService
         consulta.FechaCreacion = _reloj.GetUtcNow().UtcDateTime;
         _context.Consultas.Add(consulta);
         await _context.SaveChangesAsync();
-        return consulta;
+        return ConAccionesDisponibles(consulta);
     }
 
     public Task<Resultado<Consulta>> ConfirmarAsync(int id) =>
@@ -110,6 +117,12 @@ public class ConsultasService : IConsultasService
         if (resultado.Falla != null) return resultado.Falla;
 
         await _context.SaveChangesAsync();
+        return ConAccionesDisponibles(consulta);
+    }
+
+    private Consulta ConAccionesDisponibles(Consulta consulta)
+    {
+        consulta.CalcularAccionesDisponibles(AhoraNegocio(), _reglas.HorasMinimasCancelacion);
         return consulta;
     }
 
