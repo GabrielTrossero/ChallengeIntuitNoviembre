@@ -42,6 +42,7 @@
 <script>
 import { consultasApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
+import { formatearFechaHora } from '../services/fechas'
 
 export default {
   name: 'ConsultasList',
@@ -56,7 +57,7 @@ export default {
   },
   methods: {
     formatFecha(fecha) {
-      return new Date(fecha).toLocaleString('es-AR')
+      return formatearFechaHora(fecha)
     },
     async cancelar(id) {
       const res = await consultasApi.cancelar(id)

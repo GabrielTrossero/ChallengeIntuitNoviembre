@@ -30,6 +30,7 @@
 <script>
 import { consultasApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
+import { formatearFechaHora } from '../services/fechas'
 
 export default {
   name: 'ConsultaDetalle',
@@ -50,7 +51,7 @@ export default {
   },
   methods: {
     formatFecha(fecha) {
-      return new Date(fecha).toLocaleString('es-AR')
+      return formatearFechaHora(fecha)
     },
     puede(estado) {
       return this.consulta?.accionesDisponibles?.includes(estado) ?? false
