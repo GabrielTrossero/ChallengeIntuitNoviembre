@@ -70,20 +70,21 @@ public static class DbSeeder
         db.Afiliados.AddRange(afiliados);
         db.SaveChanges();
 
-        var consultas = new List<Consulta>();
-
         void C(Afiliado a, Profesional p, DateTime fecha, EstadoConsulta estado, ModalidadConsulta modalidad, string motivo)
         {
-            consultas.Add(new Consulta
+            var consulta = new Consulta
             {
                 AfiliadoId = a.Id,
                 ProfesionalId = p.Id,
                 FechaHora = fecha,
-                Estado = estado,
                 Modalidad = modalidad,
                 FechaCreacion = fecha < hoy ? fecha.AddDays(-5) : hoy,
                 Motivo = motivo
-            });
+            };
+            db.Consultas.Add(consulta);
+            // Son datos de ejemplo que ya ocurrieron: se cargan como filas existentes,
+            // no como operaciones de negocio, por eso el estado se escribe a través de EF.
+            db.Entry(consulta).Property(c => c.Estado).CurrentValue = estado;
         }
 
         // 1: sin historial de nutrición
@@ -117,7 +118,6 @@ public static class DbSeeder
         C(afiliados[7], nutri1, new DateTime(y - 1, 12, 15, 11, 0, 0), EstadoConsulta.Atendido, ModalidadConsulta.Presencial, "Plan alimentario");
         C(afiliados[7], cardio, new DateTime(y, 3, 8, 11, 0, 0), EstadoConsulta.Atendido, ModalidadConsulta.Presencial, "Electrocardiograma de rutina");
 
-        db.Consultas.AddRange(consultas);
         db.SaveChanges();
     }
 
