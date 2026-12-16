@@ -69,12 +69,13 @@ public sealed class BaseDeDatosEnMemoria : IDisposable
             AfiliadoId = afiliadoId,
             ProfesionalId = profesionalId,
             FechaHora = fechaHora,
-            Estado = estado,
             Modalidad = modalidad,
             FechaCreacion = FechaAuditoria,
             Motivo = "Prueba"
         };
         context.Consultas.Add(consulta);
+        // Prepara el escenario como datos ya existentes, sin pasar por las reglas de la entidad.
+        context.Entry(consulta).Property(c => c.Estado).CurrentValue = estado;
         context.SaveChanges();
         return consulta;
     }

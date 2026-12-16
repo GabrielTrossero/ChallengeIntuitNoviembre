@@ -12,14 +12,15 @@
       <div class="detail-row"><span class="label">Estado</span><span>{{ consulta.estado }}</span></div>
       <div class="detail-row"><span class="label">Motivo</span><span>{{ consulta.motivo }}</span></div>
 
-      <div v-if="puede('Confirmado') || puede('Atendido') || puede('Inasistencia') || puede('Cancelado')"
+      <div v-if="consulta.accionesDisponibles?.length"
            style="display: flex; gap: 10px; margin-top: 24px">
         <button v-if="puede('Confirmado')" @click="ejecutar(consultasApi.confirmar, 'Consulta confirmada.')">Confirmar</button>
         <button v-if="puede('Atendido')" @click="ejecutar(consultasApi.registrarAtencion, 'Atención registrada.')">Registrar atención</button>
         <button v-if="puede('Inasistencia')" @click="ejecutar(consultasApi.marcarInasistencia, 'Inasistencia registrada.')">Marcar inasistencia</button>
         <button v-if="puede('Cancelado')" class="btn-danger" @click="ejecutar(consultasApi.cancelar, 'Consulta cancelada.')">Cancelar consulta</button>
       </div>
-      <p v-else class="estado-final">La consulta está en un estado final y no admite cambios.</p>
+      <p v-else-if="!consulta.transicionesPermitidas?.length" class="estado-final">La consulta está en un estado final y no admite cambios.</p>
+      <p v-else class="estado-final">No hay acciones disponibles en este momento. La atención o la inasistencia se podrán registrar a partir de la fecha de la consulta.</p>
     </div>
     <p v-else-if="cargando">Cargando...</p>
     <p v-else style="margin-top: 20px">No se pudo cargar la consulta.</p>
@@ -29,6 +30,7 @@
 <script>
 import { consultasApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
+import { formatearFechaHora } from '../services/fechas'
 
 export default {
   name: 'ConsultaDetalle',
@@ -49,10 +51,10 @@ export default {
   },
   methods: {
     formatFecha(fecha) {
-      return new Date(fecha).toLocaleString('es-AR')
+      return formatearFechaHora(fecha)
     },
     puede(estado) {
-      return this.consulta?.transicionesPermitidas?.includes(estado) ?? false
+      return this.consulta?.accionesDisponibles?.includes(estado) ?? false
     },
     async ejecutar(accion, mensajeExito) {
       const res = await accion(this.consulta.id)

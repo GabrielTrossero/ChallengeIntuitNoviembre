@@ -29,7 +29,7 @@
           <td>{{ consulta.motivo }}</td>
           <td>
             <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
-            <button v-if="consulta.transicionesPermitidas?.includes('Cancelado')"
+            <button v-if="consulta.accionesDisponibles?.includes('Cancelado')"
                     class="btn-danger" style="margin-left: 8px" @click="cancelar(consulta.id)">Cancelar</button>
           </td>
         </tr>
@@ -42,6 +42,7 @@
 <script>
 import { consultasApi } from '../services/api'
 import { notificar } from '../services/notificaciones'
+import { formatearFechaHora } from '../services/fechas'
 
 export default {
   name: 'ConsultasList',
@@ -56,7 +57,7 @@ export default {
   },
   methods: {
     formatFecha(fecha) {
-      return new Date(fecha).toLocaleString('es-AR')
+      return formatearFechaHora(fecha)
     },
     async cancelar(id) {
       const res = await consultasApi.cancelar(id)

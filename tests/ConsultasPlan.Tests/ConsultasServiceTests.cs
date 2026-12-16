@@ -419,4 +419,62 @@ public class ConsultasServiceTests : IDisposable
 
         Assert.Equal(new DateTime(2026, 6, 15, 15, 0, 0), resultado.Valor!.FechaCreacion);
     }
+
+    [Fact]
+    public async Task Listar_CalculaLasAccionesDisponiblesDeCadaConsulta()
+    {
+        var futura = AgregarConsulta(EnDias(5));
+        var pasada = AgregarConsulta(EnDias(-1));
+
+        var consultas = await CrearServicio().ListarAsync();
+
+        Assert.Equal(new[] { EstadoConsulta.Confirmado, EstadoConsulta.Cancelado },
+            consultas.Single(c => c.Id == futura.Id).AccionesDisponibles);
+        Assert.Equal(new[] { EstadoConsulta.Atendido, EstadoConsulta.Inasistencia },
+            consultas.Single(c => c.Id == pasada.Id).AccionesDisponibles);
+    }
+
+    [Fact]
+    public async Task Obtener_CalculaLasAccionesConElPlazoConfigurado()
+    {
+        var consulta = AgregarConsulta(Ahora.AddHours(30));
+
+        var resultado = await CrearServicio(horasMinimasCancelacion: 48).ObtenerAsync(consulta.Id);
+
+        Assert.Equal(new[] { EstadoConsulta.Confirmado }, resultado.Valor!.AccionesDisponibles);
+    }
+
+    [Fact]
+    public async Task Crear_DevuelveLasAccionesDisponibles()
+    {
+        var resultado = await CrearServicio().CrearAsync(RequestValido());
+
+        Assert.Equal(new[] { EstadoConsulta.Confirmado, EstadoConsulta.Cancelado }, resultado.Valor!.AccionesDisponibles);
+    }
+
+    [Fact]
+    public async Task Confirmar_DevuelveLasAccionesDelNuevoEstado()
+    {
+        var consulta = AgregarConsulta(EnDias(5));
+
+        var resultado = await CrearServicio().ConfirmarAsync(consulta.Id);
+
+        Assert.Equal(new[] { EstadoConsulta.Cancelado }, resultado.Valor!.AccionesDisponibles);
+    }
+
+    [Fact]
+    public async Task AccionesQueCierranLaConsulta_DevuelvenSinAccionesDisponibles()
+    {
+        var aCancelar = AgregarConsulta(EnDias(5));
+        var aMarcarInasistencia = AgregarConsulta(EnDias(-1));
+        var aAtender = AgregarConsulta(EnDias(-2));
+
+        var cancelada = await CrearServicio().CancelarAsync(aCancelar.Id);
+        var inasistencia = await CrearServicio().MarcarInasistenciaAsync(aMarcarInasistencia.Id);
+        var atendida = await CrearServicio().RegistrarAtencionAsync(aAtender.Id);
+
+        Assert.Empty(cancelada.Valor!.AccionesDisponibles!);
+        Assert.Empty(inasistencia.Valor!.AccionesDisponibles!);
+        Assert.Empty(atendida.Valor!.AccionesDisponibles!);
+    }
 }

@@ -24,17 +24,24 @@ public class ConsultasService : IConsultasService
         _cupo = cupo;
     }
 
-    public Task<List<Consulta>> ListarAsync() =>
-        _context.Consultas
+    public async Task<List<Consulta>> ListarAsync()
+    {
+        var consultas = await _context.Consultas
             .Include(c => c.Afiliado).ThenInclude(a => a!.Plan)
             .Include(c => c.Profesional).ThenInclude(p => p!.Especialidad)
             .ToListAsync();
+
+        var ahora = AhoraNegocio();
+        foreach (var consulta in consultas)
+            consulta.CalcularAccionesDisponibles(ahora, _reglas.HorasMinimasCancelacion);
+        return consultas;
+    }
 
     public async Task<Resultado<Consulta>> ObtenerAsync(int id)
     {
         var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return Falla.NoEncontrado();
-        return consulta;
+        return ConAccionesDisponibles(consulta);
     }
 
     public async Task<Resultado<Consulta>> CrearAsync(CrearConsultaRequest request)
@@ -83,57 +90,39 @@ public class ConsultasService : IConsultasService
         if (cupo.Falla != null) return cupo.Falla;
 
         consulta.FechaCreacion = _reloj.GetUtcNow().UtcDateTime;
-        consulta.Estado = EstadoConsulta.Pendiente;
         _context.Consultas.Add(consulta);
         await _context.SaveChangesAsync();
-        return consulta;
+        return ConAccionesDisponibles(consulta);
     }
 
     public Task<Resultado<Consulta>> ConfirmarAsync(int id) =>
-        CambiarEstadoAsync(id, EstadoConsulta.Confirmado, consulta =>
-            consulta.FechaHora <= AhoraNegocio()
-                ? "No se puede confirmar una consulta cuya fecha ya pasó."
-                : null);
+        CambiarEstadoAsync(id, (consulta, ahora) => consulta.Confirmar(ahora));
 
     public Task<Resultado<Consulta>> CancelarAsync(int id) =>
-        CambiarEstadoAsync(id, EstadoConsulta.Cancelado, consulta =>
-            consulta.FechaHora - AhoraNegocio() < TimeSpan.FromHours(_reglas.HorasMinimasCancelacion)
-                ? $"No se puede cancelar con menos de {_reglas.HorasMinimasCancelacion} horas de anticipación."
-                : null);
+        CambiarEstadoAsync(id, (consulta, ahora) => consulta.Cancelar(ahora, _reglas.HorasMinimasCancelacion));
 
     public Task<Resultado<Consulta>> MarcarInasistenciaAsync(int id) =>
-        CambiarEstadoAsync(id, EstadoConsulta.Inasistencia, consulta =>
-            consulta.FechaHora > AhoraNegocio()
-                ? "No se puede registrar una inasistencia sobre una consulta futura."
-                : null);
+        CambiarEstadoAsync(id, (consulta, ahora) => consulta.MarcarInasistencia(ahora));
 
     public Task<Resultado<Consulta>> RegistrarAtencionAsync(int id) =>
-        CambiarEstadoAsync(id, EstadoConsulta.Atendido, consulta =>
-        {
-            var ahora = AhoraNegocio();
-            if (consulta.FechaHora > ahora)
-                return "No se puede registrar la atención de una consulta futura.";
-            if (consulta.FechaHora.Year != ahora.Year)
-                return "Solo se pueden registrar atenciones de consultas del año en curso.";
-            return null;
-        });
+        CambiarEstadoAsync(id, (consulta, ahora) => consulta.RegistrarAtencion(ahora));
 
-    // La regla de la máquina de estados va primero: si la transición no está permitida,
-    // ese es el error que corresponde informar aunque la fecha tampoco sea válida.
     private async Task<Resultado<Consulta>> CambiarEstadoAsync(
-        int id, EstadoConsulta destino, Func<Consulta, string?> validarFecha)
+        int id, Func<Consulta, DateTime, Resultado> accion)
     {
         var consulta = await BuscarConsultaCompletaAsync(id);
         if (consulta == null) return Falla.NoEncontrado();
 
-        if (!TransicionesEstadoConsulta.EsPermitida(consulta.Estado, destino))
-            return Falla.ReglaNegocio($"No se puede pasar una consulta en estado {consulta.Estado} a {destino}.");
+        var resultado = accion(consulta, AhoraNegocio());
+        if (resultado.Falla != null) return resultado.Falla;
 
-        var error = validarFecha(consulta);
-        if (error != null) return Falla.ReglaNegocio(error);
-
-        consulta.Estado = destino;
         await _context.SaveChangesAsync();
+        return ConAccionesDisponibles(consulta);
+    }
+
+    private Consulta ConAccionesDisponibles(Consulta consulta)
+    {
+        consulta.CalcularAccionesDisponibles(AhoraNegocio(), _reglas.HorasMinimasCancelacion);
         return consulta;
     }
 

@@ -63,16 +63,17 @@ public class InicializadorBaseDeDatosTests : IDisposable
             EspecialidadId = context.Especialidades.Single(e => e.Nombre == "Nutrición").Id,
             Sede = new Sede { Nombre = "Sede existente", Direccion = "Calle 123" }
         };
-        context.Consultas.Add(new Consulta
+        var consulta = new Consulta
         {
             Afiliado = afiliado,
             Profesional = profesional,
             FechaHora = new DateTime(2026, 2, 1, 10, 0, 0),
-            Estado = EstadoConsulta.Atendido,
             Modalidad = ModalidadConsulta.Presencial,
             FechaCreacion = new DateTime(2026, 1, 15),
             Motivo = "Control"
-        });
+        };
+        context.Consultas.Add(consulta);
+        context.Entry(consulta).Property(c => c.Estado).CurrentValue = EstadoConsulta.Atendido;
         context.SaveChanges();
     }
 
